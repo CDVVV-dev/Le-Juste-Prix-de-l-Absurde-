@@ -6,6 +6,8 @@ import {
   FastForward, Lock, Layers, ShieldCheck, Heart, Share2,
   CreditCard, Store, Shuffle, MessageCircle, Crown, Radio, LogOut,
 } from 'lucide-react';
+import { doc, onSnapshot, setDoc } from 'firebase/firestore';
+import { db } from './firebase';
 
 const MATCH_ROUNDS = 35;
 const ROUND_SECONDS = 300;
@@ -520,18 +522,7 @@ export default function App() {
   const [screen, setScreen] = useState('LOBBY');
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [lastDeckIds, setLastDeckIds] = useState(() => new Set());
-  const [clientId] = useState(() => {
-    try {
-      let id = sessionStorage.getItem('cdv_client_id');
-      if (!id) {
-        id = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
-        sessionStorage.setItem('cdv_client_id', id);
-      }
-      return id;
-    } catch {
-      return String(Math.random());
-    }
-  });
+  const [cloudStatus, setCloudStatus] = useState('CONNECTING');
 
   const playerKey = `${profile.name.trim() || 'Joueur'}#${profile.code}`;
 
@@ -562,86 +553,80 @@ export default function App() {
     };
   });
 
-  const broadcastRef = useRef(null);
   const lastMatchIdSeenRef = useRef(roomData?.matchId || 0);
+  const roomDataRef = useRef(roomData);
+  roomDataRef.current = roomData;
 
   const publishRoom = useCallback((nextState) => {
+    roomDataRef.current = nextState;
     setRoomData(nextState);
     saveRoomState(nextState.code, nextState);
-    try {
-      broadcastRef.current?.postMessage({ type: 'ROOM_SYNC', sender: clientId, room: nextState });
-    } catch {}
-  }, [clientId]);
+    setDoc(doc(db, 'rooms', nextState.code), nextState, { merge: true })
+      .then(() => setCloudStatus('ONLINE'))
+      .catch(() => setCloudStatus('OFFLINE'));
+  }, []);
 
-  // Canal multi-onglets + storage event pour synchroniser groupe / hôte / lancement en temps réel
+  // Écoute Firestore temps réel sur rooms/{roomCode}
   useEffect(() => {
-    const channelName = `cdv_lbc_room_${roomCode}`;
-    let bc = null;
-    try {
-      bc = new BroadcastChannel(channelName);
-      broadcastRef.current = bc;
-      bc.onmessage = (event) => {
-        const msg = event.data;
-        if (!msg || msg.sender === clientId || msg.type !== 'ROOM_SYNC') return;
-        const incoming = msg.room;
-        if (!incoming || incoming.code !== roomCode) return;
-        saveRoomState(roomCode, incoming);
-        setRoomData(incoming);
-      };
-    } catch {}
+    setCloudStatus('CONNECTING');
+    const roomRef = doc(db, 'rooms', roomCode);
+    const unsub = onSnapshot(
+      roomRef,
+      (snap) => {
+        setCloudStatus('ONLINE');
+        if (!snap.exists()) return;
+        const incoming = snap.data();
+        if (incoming?.code === roomCode) {
+          saveRoomState(roomCode, incoming);
+          roomDataRef.current = incoming;
+          setRoomData(incoming);
+        }
+      },
+      () => {
+        setCloudStatus('OFFLINE');
+      }
+    );
+    return () => unsub();
+  }, [roomCode]);
 
-    const onStorage = (e) => {
-      if (e.key !== `cdv_room_${roomCode}` || !e.newValue) return;
-      try {
-        const parsed = JSON.parse(e.newValue);
-        if (parsed?.code === roomCode) setRoomData(parsed);
-      } catch {}
-    };
-    window.addEventListener('storage', onStorage);
-
-    return () => {
-      window.removeEventListener('storage', onStorage);
-      try { bc?.close(); } catch {}
-    };
-  }, [roomCode, clientId]);
-
-  // Enregistre le joueur dans le groupe + heartbeat présence
+  // Enregistrement du joueur + heartbeat présence sur Firestore
   useEffect(() => {
     const syncPresence = () => {
-      setRoomData((prev) => {
-        const base = prev && prev.code === roomCode ? prev : {
-          code: roomCode,
-          hostKey: playerKey,
-          status: 'LOBBY',
-          matchId: 0,
-          roundIndex: 0,
-          roundStartedAt: Date.now(),
-          deck: pickRandomDeck(SEED_LISTINGS, MATCH_ROUNDS),
-          players: {},
-          guesses: {},
-          revealed: {},
-        };
-        const currentPlayers = { ...(base.players || {}) };
-        const existing = currentPlayers[playerKey] || { score: 0, ready: false };
-        currentPlayers[playerKey] = {
-          ...existing,
-          name: profile.name.trim() || 'Joueur',
-          avatar: profile.avatar,
-          code: profile.code,
-          lastSeen: Date.now(),
-        };
-        const nextHostKey = currentPlayers[base.hostKey] ? base.hostKey : playerKey;
-        const next = { ...base, hostKey: nextHostKey, players: currentPlayers };
-        saveRoomState(roomCode, next);
-        try { broadcastRef.current?.postMessage({ type: 'ROOM_SYNC', sender: clientId, room: next }); } catch {}
-        return next;
-      });
+      const base = roomDataRef.current && roomDataRef.current.code === roomCode
+        ? roomDataRef.current
+        : {
+            code: roomCode,
+            hostKey: playerKey,
+            status: 'LOBBY',
+            matchId: 0,
+            roundIndex: 0,
+            roundStartedAt: Date.now(),
+            deck: pickRandomDeck(SEED_LISTINGS, MATCH_ROUNDS),
+            players: {},
+            guesses: {},
+            revealed: {},
+          };
+      const currentPlayers = { ...(base.players || {}) };
+      const existing = currentPlayers[playerKey] || { score: 0, ready: false };
+      currentPlayers[playerKey] = {
+        ...existing,
+        name: profile.name.trim() || 'Joueur',
+        avatar: profile.avatar,
+        code: profile.code,
+        lastSeen: Date.now(),
+      };
+      const nextHostKey = currentPlayers[base.hostKey] ? base.hostKey : playerKey;
+      const next = { ...base, hostKey: nextHostKey, players: currentPlayers };
+      saveRoomState(roomCode, next);
+      roomDataRef.current = next;
+      setRoomData(next);
+      setDoc(doc(db, 'rooms', roomCode), { hostKey: nextHostKey, players: currentPlayers }, { merge: true }).catch(() => {});
     };
 
     syncPresence();
-    const hb = setInterval(syncPresence, 4000);
+    const hb = setInterval(syncPresence, 5000);
     return () => clearInterval(hb);
-  }, [roomCode, playerKey, profile.name, profile.avatar, profile.code, clientId]);
+  }, [roomCode, playerKey, profile.name, profile.avatar, profile.code]);
 
   const [statusMsg, setStatusMsg] = useState('');
   const [copiedCode, setCopiedCode] = useState(false);
@@ -727,7 +712,6 @@ export default function App() {
     shuffleTimersRef.current.push(tCountdown);
   }, [soundEnabled]);
 
-  // Quand l'hôte lance la partie, tous les membres du groupe basculent automatiquement sur GAME
   useEffect(() => {
     const matchId = roomData?.matchId || 0;
     if (roomData?.status === 'PLAYING' && matchId > lastMatchIdSeenRef.current) {
@@ -737,6 +721,8 @@ export default function App() {
       triggerDeckShuffleIntro(roomData?.deck?.length || MATCH_ROUNDS);
     } else if (roomData?.status === 'FINISHED' && screen === 'GAME') {
       setScreen('PODIUM');
+    } else if (roomData?.status === 'LOBBY' && screen === 'GAME') {
+      setScreen('LOBBY');
     }
   }, [roomData?.status, roomData?.matchId, roomData?.deck?.length, screen, triggerDeckShuffleIntro]);
 
@@ -1135,6 +1121,9 @@ export default function App() {
           </button>
 
           <div className="lbc-actions">
+            <span className="lbc-chip" style={{ fontFamily: 'monospace', color: cloudStatus === 'ONLINE' ? '#166534' : '#92400e', background: cloudStatus === 'ONLINE' ? '#dcfce7' : '#fef3c7' }}>
+              {cloudStatus}
+            </span>
             <button className="lbc-btn-ghost" onClick={copyInviteLink}>
               {copiedInvite ? <Check size={15} color="#16a34a" /> : <Radio size={15} color="#ec5a13" />}
               <span>Lien groupe</span>
@@ -1205,7 +1194,7 @@ export default function App() {
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                   {playerEntries.map(([key, p]) => {
                     const isMemberHost = key === hostKey;
-                    const isOnline = Date.now() - (p.lastSeen || 0) < 12000;
+                    const isOnline = Date.now() - (p.lastSeen || 0) < 15000;
                     return (
                       <div key={key} className="member-row">
                         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -1424,7 +1413,9 @@ export default function App() {
           <section className="lbc-card lbc-card-pad" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <h1 style={{ margin: 0, fontSize: 24, fontWeight: 900, display: 'flex', alignItems: 'center', gap: 10 }}><Trophy color="#ec5a13" /> Classement final</h1>
-              <button className="lbc-cta lbc-cta-dark" style={{ width: 'auto', padding: '10px 18px' }} onClick={backToLobbyAsHost}><RotateCcw size={16} /> Retour groupe</button>
+              {isHost && (
+                <button className="lbc-cta lbc-cta-dark" style={{ width: 'auto', padding: '10px 18px' }} onClick={backToLobbyAsHost}><RotateCcw size={16} /> Retour groupe</button>
+              )}
             </div>
             {[...playerEntries].sort((a, b) => (b[1].score || 0) - (a[1].score || 0)).map(([key, p], i) => (
               <div key={key} style={{ display: 'flex', justifyContent: 'space-between', padding: '14px 18px', borderRadius: 12, background: '#f4f5f7', fontWeight: 800 }}>
