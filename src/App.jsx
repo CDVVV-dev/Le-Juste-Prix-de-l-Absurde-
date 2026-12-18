@@ -1,10 +1,10 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import {
   Search, Plus, Users, Clock, CheckCircle2, Eye, EyeOff, Trophy,
   Copy, Check, Flag, ChevronLeft, ChevronRight, Maximize2, X,
   Database, Play, RotateCcw, Volume2, VolumeX, Sparkles, MapPin,
   FastForward, Lock, Layers, ShieldCheck, Heart, Share2,
-  CreditCard, Store, Shuffle, MessageCircle,
+  CreditCard, Store, Shuffle, MessageCircle, Crown, Radio, LogOut,
 } from 'lucide-react';
 
 const MATCH_ROUNDS = 35;
@@ -29,7 +29,6 @@ function makeSoftFallback(seed = 1) {
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 }
 
-// Chaque annonce possède ses propres photos dédiées (aucune photo partagée entre deux annonces)
 const SEED_LISTINGS = [
   {
     id: 'lbc-01', platform: 'leboncoin', category: 'Auto / Moto', city: 'Arras (62000)', price: 4200,
@@ -479,6 +478,30 @@ function pickRandomDeck(pool, count = MATCH_ROUNDS, excludeIds = new Set()) {
   return extended.slice(0, count);
 }
 
+function readRoomFromUrl() {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const r = (params.get('room') || '').trim().toUpperCase();
+    return /^[A-Z0-9]{3,10}$/.test(r) ? r : 'LIVE01';
+  } catch {
+    return 'LIVE01';
+  }
+}
+
+function loadSavedRoom(code) {
+  try {
+    const raw = localStorage.getItem(`cdv_room_${code}`);
+    if (raw) return JSON.parse(raw);
+  } catch {}
+  return null;
+}
+
+function saveRoomState(code, state) {
+  try {
+    localStorage.setItem(`cdv_room_${code}`, JSON.stringify(state));
+  } catch {}
+}
+
 export default function App() {
   const [profile, setProfile] = useState(() => {
     try {
@@ -492,20 +515,137 @@ export default function App() {
     try { return JSON.parse(localStorage.getItem('cdv_custom_listings') || '[]'); } catch { return []; }
   });
 
+  const [roomCode, setRoomCode] = useState(() => readRoomFromUrl());
+  const [joinInput, setJoinInput] = useState('');
   const [screen, setScreen] = useState('LOBBY');
   const [soundEnabled, setSoundEnabled] = useState(true);
-  const [roomCode, setRoomCode] = useState('LIVE01');
-  const [joinInput, setJoinInput] = useState('');
   const [lastDeckIds, setLastDeckIds] = useState(() => new Set());
-  const [roomData, setRoomData] = useState(() => ({
-    code: 'LIVE01', status: 'LOBBY', roundIndex: 0, roundStartedAt: Date.now(),
-    deck: pickRandomDeck(SEED_LISTINGS, MATCH_ROUNDS),
-    players: { 'Cody#1000': { name: 'Cody', avatar: '🐍', code: '1000', score: 0 } },
-    guesses: {}, revealed: {},
-  }));
+  const [clientId] = useState(() => {
+    try {
+      let id = sessionStorage.getItem('cdv_client_id');
+      if (!id) {
+        id = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+        sessionStorage.setItem('cdv_client_id', id);
+      }
+      return id;
+    } catch {
+      return String(Math.random());
+    }
+  });
+
+  const playerKey = `${profile.name.trim() || 'Joueur'}#${profile.code}`;
+
+  const [roomData, setRoomData] = useState(() => {
+    const initialCode = readRoomFromUrl();
+    const saved = loadSavedRoom(initialCode);
+    if (saved && saved.code === initialCode) return saved;
+    return {
+      code: initialCode,
+      hostKey: playerKey,
+      status: 'LOBBY',
+      matchId: 0,
+      roundIndex: 0,
+      roundStartedAt: Date.now(),
+      deck: pickRandomDeck(SEED_LISTINGS, MATCH_ROUNDS),
+      players: {
+        [playerKey]: {
+          name: profile.name,
+          avatar: profile.avatar,
+          code: profile.code,
+          score: 0,
+          ready: true,
+          lastSeen: Date.now(),
+        },
+      },
+      guesses: {},
+      revealed: {},
+    };
+  });
+
+  const broadcastRef = useRef(null);
+  const lastMatchIdSeenRef = useRef(roomData?.matchId || 0);
+
+  const publishRoom = useCallback((nextState) => {
+    setRoomData(nextState);
+    saveRoomState(nextState.code, nextState);
+    try {
+      broadcastRef.current?.postMessage({ type: 'ROOM_SYNC', sender: clientId, room: nextState });
+    } catch {}
+  }, [clientId]);
+
+  // Canal multi-onglets + storage event pour synchroniser groupe / hôte / lancement en temps réel
+  useEffect(() => {
+    const channelName = `cdv_lbc_room_${roomCode}`;
+    let bc = null;
+    try {
+      bc = new BroadcastChannel(channelName);
+      broadcastRef.current = bc;
+      bc.onmessage = (event) => {
+        const msg = event.data;
+        if (!msg || msg.sender === clientId || msg.type !== 'ROOM_SYNC') return;
+        const incoming = msg.room;
+        if (!incoming || incoming.code !== roomCode) return;
+        saveRoomState(roomCode, incoming);
+        setRoomData(incoming);
+      };
+    } catch {}
+
+    const onStorage = (e) => {
+      if (e.key !== `cdv_room_${roomCode}` || !e.newValue) return;
+      try {
+        const parsed = JSON.parse(e.newValue);
+        if (parsed?.code === roomCode) setRoomData(parsed);
+      } catch {}
+    };
+    window.addEventListener('storage', onStorage);
+
+    return () => {
+      window.removeEventListener('storage', onStorage);
+      try { bc?.close(); } catch {}
+    };
+  }, [roomCode, clientId]);
+
+  // Enregistre le joueur dans le groupe + heartbeat présence
+  useEffect(() => {
+    const syncPresence = () => {
+      setRoomData((prev) => {
+        const base = prev && prev.code === roomCode ? prev : {
+          code: roomCode,
+          hostKey: playerKey,
+          status: 'LOBBY',
+          matchId: 0,
+          roundIndex: 0,
+          roundStartedAt: Date.now(),
+          deck: pickRandomDeck(SEED_LISTINGS, MATCH_ROUNDS),
+          players: {},
+          guesses: {},
+          revealed: {},
+        };
+        const currentPlayers = { ...(base.players || {}) };
+        const existing = currentPlayers[playerKey] || { score: 0, ready: false };
+        currentPlayers[playerKey] = {
+          ...existing,
+          name: profile.name.trim() || 'Joueur',
+          avatar: profile.avatar,
+          code: profile.code,
+          lastSeen: Date.now(),
+        };
+        const nextHostKey = currentPlayers[base.hostKey] ? base.hostKey : playerKey;
+        const next = { ...base, hostKey: nextHostKey, players: currentPlayers };
+        saveRoomState(roomCode, next);
+        try { broadcastRef.current?.postMessage({ type: 'ROOM_SYNC', sender: clientId, room: next }); } catch {}
+        return next;
+      });
+    };
+
+    syncPresence();
+    const hb = setInterval(syncPresence, 4000);
+    return () => clearInterval(hb);
+  }, [roomCode, playerKey, profile.name, profile.avatar, profile.code, clientId]);
 
   const [statusMsg, setStatusMsg] = useState('');
   const [copiedCode, setCopiedCode] = useState(false);
+  const [copiedInvite, setCopiedInvite] = useState(false);
   const [favoriteIds, setFavoriteIds] = useState({});
   const [guessInput, setGuessInput] = useState('');
   const [hideNote, setHideNote] = useState(false);
@@ -536,21 +676,14 @@ export default function App() {
   });
 
   const allListingsPool = useMemo(() => [...customListings, ...SEED_LISTINGS], [customListings]);
-  const playerKey = `${profile.name.trim() || 'Joueur'}#${profile.code}`;
-
-  useEffect(() => {
-    setRoomData((prev) => {
-      const players = { ...(prev?.players || {}) };
-      if (!players[playerKey]) players[playerKey] = { name: profile.name, avatar: profile.avatar, code: profile.code, score: 0 };
-      return { ...prev, players };
-    });
-  }, [playerKey, profile.name, profile.avatar, profile.code]);
 
   const saveProfile = (next) => {
     setProfile(next);
     try { localStorage.setItem('cdv_profile', JSON.stringify(next)); } catch {}
   };
 
+  const hostKey = roomData?.hostKey || playerKey;
+  const isHost = hostKey === playerKey;
   const currentRoundIdx = roomData?.roundIndex ?? 0;
   const deck = roomData?.deck?.length ? roomData.deck : SEED_LISTINGS;
   const currentListing = deck[currentRoundIdx] || allListingsPool[0];
@@ -565,7 +698,7 @@ export default function App() {
   const clearShuffleTimers = () => { shuffleTimersRef.current.forEach((id) => { clearInterval(id); clearTimeout(id); }); shuffleTimersRef.current = []; };
   const clearRevealTimers = () => { revealTimersRef.current.forEach((id) => { clearInterval(id); clearTimeout(id); }); revealTimersRef.current = []; };
 
-  const triggerDeckShuffleIntro = (count = MATCH_ROUNDS) => {
+  const triggerDeckShuffleIntro = useCallback((count = MATCH_ROUNDS) => {
     clearShuffleTimers();
     setShuffleOverlay({ drawn: 1, total: count, phase: 'shuffle', label: 'MÉLANGE' });
     const shuffleInterval = setInterval(() => {
@@ -592,7 +725,20 @@ export default function App() {
       shuffleTimersRef.current.push(setTimeout(() => setShuffleOverlay(null), 1520));
     }, 1200);
     shuffleTimersRef.current.push(tCountdown);
-  };
+  }, [soundEnabled]);
+
+  // Quand l'hôte lance la partie, tous les membres du groupe basculent automatiquement sur GAME
+  useEffect(() => {
+    const matchId = roomData?.matchId || 0;
+    if (roomData?.status === 'PLAYING' && matchId > lastMatchIdSeenRef.current) {
+      lastMatchIdSeenRef.current = matchId;
+      prevRoundRef.current = 0;
+      setScreen('GAME');
+      triggerDeckShuffleIntro(roomData?.deck?.length || MATCH_ROUNDS);
+    } else if (roomData?.status === 'FINISHED' && screen === 'GAME') {
+      setScreen('PODIUM');
+    }
+  }, [roomData?.status, roomData?.matchId, roomData?.deck?.length, screen, triggerDeckShuffleIntro]);
 
   const startRevealSequence = (realPrice, guessesMap, entries) => {
     clearRevealTimers();
@@ -659,7 +805,11 @@ export default function App() {
       if (typeof g === 'number') nextPlayers[key] = { ...nextPlayers[key], score: (nextPlayers[key].score || 0) + computeRoundScore(g, realPrice) };
     });
 
-    setRoomData((prev) => ({ ...(prev || {}), players: nextPlayers, revealed: { ...(prev?.revealed || {}), [currentRoundIdx]: true } }));
+    publishRoom({
+      ...roomData,
+      players: nextPlayers,
+      revealed: { ...(roomData?.revealed || {}), [currentRoundIdx]: true },
+    });
   };
 
   revealFnRef.current = revealCurrentRound;
@@ -709,40 +859,98 @@ export default function App() {
     }
   }, [bothLocked, screen, isRevealed, Boolean(shuffleOverlay), secondsLeft, soundEnabled]);
 
-  const shufflePoolNow = () => {
-    const nextDeck = pickRandomDeck(allListingsPool, MATCH_ROUNDS, lastDeckIds);
-    setLastDeckIds(new Set(nextDeck.slice(0, 18).map((x) => x.id)));
-    setRoomData((prev) => ({ ...(prev || {}), deck: nextDeck, roundIndex: 0, guesses: {}, revealed: {} }));
-    setStatusMsg('Nouveau tirage mélangé.');
-    if (soundEnabled) playCardFlick();
-  };
+  const switchRoomCode = (nextCodeRaw, createAsHost = false) => {
+    const code = (nextCodeRaw || generateRoomCode()).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 10) || 'LIVE01';
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.set('room', code);
+      window.history.replaceState({}, '', url.toString());
+    } catch {}
 
-  const createRoom = () => {
-    const code = generateRoomCode();
     setRoomCode(code);
-    setRoomData({
-      code, status: 'LOBBY', roundIndex: 0, roundStartedAt: Date.now(),
+    const saved = loadSavedRoom(code);
+    const basePlayers = {
+      ...(saved?.players || {}),
+      [playerKey]: {
+        name: profile.name.trim() || 'Joueur',
+        avatar: profile.avatar,
+        code: profile.code,
+        score: 0,
+        ready: createAsHost ? true : false,
+        lastSeen: Date.now(),
+      },
+    };
+    const nextRoom = createAsHost || !saved ? {
+      code,
+      hostKey: playerKey,
+      status: 'LOBBY',
+      matchId: (saved?.matchId || 0),
+      roundIndex: 0,
+      roundStartedAt: Date.now(),
       deck: pickRandomDeck(allListingsPool, MATCH_ROUNDS, lastDeckIds),
-      players: { [playerKey]: { name: profile.name, avatar: profile.avatar, code: profile.code, score: 0 } },
-      guesses: {}, revealed: {},
-    });
-    setStatusMsg(`Salon ${code} prêt.`);
+      players: basePlayers,
+      guesses: {},
+      revealed: {},
+    } : {
+      ...saved,
+      players: basePlayers,
+    };
+
+    lastMatchIdSeenRef.current = nextRoom.matchId || 0;
+    publishRoom(nextRoom);
+    setScreen('LOBBY');
+    setStatusMsg(createAsHost ? `Groupe ${code} créé — tu es l'hôte.` : `Connecté au groupe ${code}.`);
   };
 
-  const joinRoom = () => {
-    const code = (joinInput.trim() || generateRoomCode()).toUpperCase();
-    setRoomCode(code);
-    setStatusMsg(`Salon ${code} actif.`);
+  const toggleReady = () => {
+    const currentP = players[playerKey] || { name: profile.name, avatar: profile.avatar, code: profile.code, score: 0, ready: false };
+    const nextPlayers = {
+      ...players,
+      [playerKey]: { ...currentP, ready: !currentP.ready, lastSeen: Date.now() },
+    };
+    publishRoom({ ...roomData, players: nextPlayers });
   };
 
-  const startMatch = () => {
+  const claimHost = (targetKey) => {
+    if (!isHost && targetKey !== playerKey) return;
+    publishRoom({ ...roomData, hostKey: targetKey });
+    setStatusMsg(`Hôte transféré à ${players[targetKey]?.name || targetKey}.`);
+  };
+
+  const kickFromGroup = (targetKey) => {
+    if (!isHost || targetKey === playerKey) return;
+    const nextPlayers = { ...players };
+    delete nextPlayers[targetKey];
+    publishRoom({ ...roomData, players: nextPlayers });
+  };
+
+  const startMatchAsHost = () => {
+    if (!isHost) {
+      setStatusMsg("Seul l'hôte du groupe peut lancer la partie.");
+      return;
+    }
     const nextDeck = pickRandomDeck(allListingsPool, MATCH_ROUNDS, lastDeckIds);
     setLastDeckIds(new Set(nextDeck.slice(0, 18).map((x) => x.id)));
+    const resetPlayers = {};
+    Object.entries(players).forEach(([k, p]) => {
+      resetPlayers[k] = { ...p, score: 0, lastSeen: Date.now() };
+    });
+    const nextMatchId = (roomData?.matchId || 0) + 1;
+    lastMatchIdSeenRef.current = nextMatchId;
     prevRoundRef.current = 0;
-    setRoomData((prev) => ({
-      ...(prev || {}), status: 'PLAYING', roundIndex: 0, roundStartedAt: Date.now(),
-      deck: nextDeck, guesses: {}, revealed: {},
-    }));
+
+    publishRoom({
+      ...roomData,
+      hostKey: playerKey,
+      status: 'PLAYING',
+      matchId: nextMatchId,
+      roundIndex: 0,
+      roundStartedAt: Date.now(),
+      deck: nextDeck,
+      players: resetPlayers,
+      guesses: {},
+      revealed: {},
+    });
     setScreen('GAME');
     triggerDeckShuffleIntro(nextDeck.length || MATCH_ROUNDS);
   };
@@ -754,23 +962,44 @@ export default function App() {
     setLockBanner(true);
     if (soundEnabled) playLockSound();
     setTimeout(() => setLockBanner(false), 1100);
-    setRoomData((prev) => ({
-      ...(prev || {}),
-      guesses: { ...(prev?.guesses || {}), [currentRoundIdx]: { ...roundGuesses, [playerKey]: { value: numeric, locked: true } } },
-    }));
+    publishRoom({
+      ...roomData,
+      guesses: {
+        ...(roomData?.guesses || {}),
+        [currentRoundIdx]: { ...roundGuesses, [playerKey]: { value: numeric, locked: true } },
+      },
+    });
   };
 
   const handleNextRound = () => {
     clearRevealTimers();
     const nextIdx = currentRoundIdx + 1;
-    if (nextIdx >= totalRounds) { setScreen('PODIUM'); return; }
-    setRoomData((prev) => ({ ...(prev || {}), roundIndex: nextIdx, roundStartedAt: Date.now() }));
+    if (nextIdx >= totalRounds) {
+      publishRoom({ ...roomData, status: 'FINISHED' });
+      setScreen('PODIUM');
+      return;
+    }
+    publishRoom({ ...roomData, roundIndex: nextIdx, roundStartedAt: Date.now() });
+  };
+
+  const backToLobbyAsHost = () => {
+    publishRoom({ ...roomData, status: 'LOBBY', roundIndex: 0 });
+    setScreen('LOBBY');
   };
 
   const copyCode = () => {
     navigator.clipboard?.writeText(roomCode).catch(() => {});
     setCopiedCode(true);
     setTimeout(() => setCopiedCode(false), 1500);
+  };
+
+  const copyInviteLink = () => {
+    const url = new URL(window.location.href);
+    url.searchParams.set('room', roomCode);
+    navigator.clipboard?.writeText(url.toString()).catch(() => {});
+    setCopiedInvite(true);
+    setStatusMsg('Lien d’invitation du groupe copié.');
+    setTimeout(() => setCopiedInvite(false), 1500);
   };
 
   const addCustomListing = (e) => {
@@ -806,6 +1035,7 @@ export default function App() {
   }, [allListingsPool, selectedCategory, searchQuery]);
 
   const currentPhotos = currentListing?.photos || [];
+  const allGuestsReady = playerEntries.length <= 1 || playerEntries.every(([k, p]) => k === hostKey || Boolean(p.ready));
 
   return (
     <div className="lbc-app">
@@ -845,6 +1075,7 @@ export default function App() {
         .lbc-chip { display: inline-flex; align-items: center; padding: 6px 10px; border-radius: 8px; background: #f4f5f7; color: #3f3f46; font-size: 12px; font-weight: 600; }
         .lbc-hud { background: #141418; color: #fff; border-radius: 16px; padding: 12px 16px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
         .lbc-overlay { position: fixed; inset: 0; z-index: 60; background: radial-gradient(circle at center, #221812 0%, #09090b 75%); color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px; }
+        .member-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border-radius: 12px; background: #f8f9fa; border: 1px solid #e6e7eb; }
         @keyframes deckSpinL { 0%,100% { transform: translateX(0) rotate(0deg); } 50% { transform: translateX(-78px) rotate(-14deg); } }
         @keyframes deckSpinR { 0%,100% { transform: translateX(0) rotate(0deg); } 50% { transform: translateX(78px) rotate(14deg); } }
         @keyframes slamIn { 0% { opacity: 0; transform: scale(1.25) rotate(-1deg); } 65% { opacity: 1; transform: scale(0.97) rotate(0deg); } 100% { opacity: 1; transform: scale(1); } }
@@ -904,13 +1135,13 @@ export default function App() {
           </button>
 
           <div className="lbc-actions">
-            <button className="lbc-btn-ghost" onClick={shufflePoolNow}>
-              <Shuffle size={15} color="#ec5a13" />
-              <span>Nouveau tirage</span>
+            <button className="lbc-btn-ghost" onClick={copyInviteLink}>
+              {copiedInvite ? <Check size={15} color="#16a34a" /> : <Radio size={15} color="#ec5a13" />}
+              <span>Lien groupe</span>
             </button>
             <button className="lbc-btn-ghost" onClick={copyCode}>
               {copiedCode ? <Check size={15} color="#16a34a" /> : <Copy size={15} />}
-              <span style={{ fontFamily: 'monospace' }}>Salon {roomCode}</span>
+              <span style={{ fontFamily: 'monospace' }}>Groupe {roomCode}</span>
             </button>
             <button className="lbc-btn-ghost" onClick={() => setScreen('DB')}>
               <Database size={15} color="#ec5a13" />
@@ -933,11 +1164,12 @@ export default function App() {
 
         {screen === 'LOBBY' && (
           <div className="lbc-grid-2">
-            <section className="lbc-card lbc-col-5 lbc-card-pad" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+            <section className="lbc-card lbc-col-5 lbc-card-pad" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <h1 style={{ fontSize: 20, fontWeight: 900, margin: 0 }}>Profil Joueur</h1>
+                <h1 style={{ fontSize: 20, fontWeight: 900, margin: 0 }}>Profil &amp; Groupe</h1>
                 <span className="lbc-chip" style={{ fontFamily: 'monospace' }}>#{profile.code}</span>
               </div>
+
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(8,1fr)', gap: 6 }}>
                 {AVATARS.map((av) => (
                   <button key={av} onClick={() => saveProfile({ ...profile, avatar: av })} style={{ height: 38, borderRadius: 10, border: profile.avatar === av ? '2px solid #ec5a13' : '1px solid #e4e4e7', background: profile.avatar === av ? '#fff5ef' : '#fafafa', cursor: 'pointer', fontSize: 18 }}>
@@ -945,29 +1177,87 @@ export default function App() {
                   </button>
                 ))}
               </div>
+
               <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: 10 }}>
                 <input value={profile.name} onChange={(e) => saveProfile({ ...profile, name: e.target.value })} style={{ padding: '10px 12px', borderRadius: 10, border: '1px solid #d4d4d8', fontSize: 14 }} />
                 <input maxLength={4} value={profile.code} onChange={(e) => saveProfile({ ...profile, code: e.target.value.replace(/\D/g, '').slice(0, 4) })} style={{ padding: '10px 12px', borderRadius: 10, border: '1px solid #d4d4d8', fontFamily: 'monospace', textAlign: 'center' }} />
               </div>
-              <button className="lbc-cta" onClick={createRoom}><Users size={17} /> Nouveau code salon</button>
+
+              <button className="lbc-cta" onClick={() => switchRoomCode(generateRoomCode(), true)}>
+                <Users size={17} /> Créer un groupe (devenir hôte)
+              </button>
+
               <div style={{ display: 'flex', gap: 8 }}>
-                <input value={joinInput} onChange={(e) => setJoinInput(e.target.value.toUpperCase())} placeholder="CODE SALON" style={{ flex: 1, padding: '10px 12px', borderRadius: 10, border: '1px solid #d4d4d8', fontFamily: 'monospace', textTransform: 'uppercase' }} />
-                <button className="lbc-btn-ghost" onClick={joinRoom}>Appliquer</button>
+                <input value={joinInput} onChange={(e) => setJoinInput(e.target.value.toUpperCase())} placeholder="CODE GROUPE (ex: LIVE01)" style={{ flex: 1, padding: '10px 12px', borderRadius: 10, border: '1px solid #d4d4d8', fontFamily: 'monospace', textTransform: 'uppercase' }} />
+                <button className="lbc-btn-ghost" onClick={() => switchRoomCode(joinInput, false)}>Rejoindre</button>
               </div>
             </section>
 
-            <section className="lbc-card lbc-col-7 lbc-card-pad" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 20 }}>
-              <div>
-                <div className="lbc-studio-pill" style={{ display: 'inline-block', marginBottom: 12 }}>Édition YouTube · Fiches Leboncoin authentiques</div>
-                <h2 style={{ fontSize: 30, fontWeight: 900, margin: '0 0 8px', letterSpacing: '-0.02em' }}>Prêt pour le tournage</h2>
-                <p style={{ color: '#52525b', margin: 0, fontSize: 14 }}>35 vraies annonces détaillées avec photos uniques par fiche, descriptions complètes de vendeur et révélation slot-machine.</p>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 12, marginTop: 18 }}>
-                  <div style={{ background: '#f4f5f7', borderRadius: 14, padding: 14 }}><div style={{ fontSize: 24, fontWeight: 900, fontFamily: 'monospace' }}>{allListingsPool.length}</div><div style={{ fontSize: 12, color: '#52525b' }}>Annonces</div></div>
-                  <div style={{ background: '#f4f5f7', borderRadius: 14, padding: 14 }}><div style={{ fontSize: 24, fontWeight: 900, fontFamily: 'monospace', color: '#ec5a13' }}>{MATCH_ROUNDS}</div><div style={{ fontSize: 12, color: '#52525b' }}>Cartes / match</div></div>
-                  <div style={{ background: '#f4f5f7', borderRadius: 14, padding: 14 }}><div style={{ fontSize: 24, fontWeight: 900, fontFamily: 'monospace' }}>05:00</div><div style={{ fontSize: 12, color: '#52525b' }}>Chrono / manche</div></div>
+            <section className="lbc-card lbc-col-7 lbc-card-pad" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 18 }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                  <div className="lbc-studio-pill">Groupe {roomCode} · {playerEntries.length} joueur(s)</div>
+                  <span style={{ fontSize: 12, fontWeight: 800, color: isHost ? '#ec5a13' : '#52525b' }}>
+                    {isHost ? '👑 Tu es l’hôte du groupe' : `En attente de l’hôte (${players[hostKey]?.name || 'Hôte'})`}
+                  </span>
+                </div>
+
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                  {playerEntries.map(([key, p]) => {
+                    const isMemberHost = key === hostKey;
+                    const isOnline = Date.now() - (p.lastSeen || 0) < 12000;
+                    return (
+                      <div key={key} className="member-row">
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                          <span style={{ fontSize: 20 }}>{p.avatar}</span>
+                          <div>
+                            <div style={{ fontWeight: 800, fontSize: 14, display: 'flex', alignItems: 'center', gap: 6 }}>
+                              {p.name}
+                              {isMemberHost && <span style={{ background: '#141418', color: '#fbbf24', fontSize: 10, padding: '2px 7px', borderRadius: 999, display: 'inline-flex', alignItems: 'center', gap: 3 }}><Crown size={11} /> HÔTE</span>}
+                            </div>
+                            <div style={{ fontSize: 11, color: isOnline ? '#16a34a' : '#71717a' }}>
+                              {isOnline ? 'En ligne' : 'Inactif'} · #{p.code}
+                            </div>
+                          </div>
+                        </div>
+
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                          <span style={{ padding: '4px 9px', borderRadius: 999, fontSize: 11, fontWeight: 800, background: p.ready || isMemberHost ? '#dcfce7' : '#fef3c7', color: p.ready || isMemberHost ? '#166534' : '#92400e' }}>
+                            {isMemberHost ? 'Hôte prêt' : p.ready ? 'Prêt' : 'Pas prêt'}
+                          </span>
+                          {isHost && !isMemberHost && (
+                            <>
+                              <button className="lbc-btn-ghost" style={{ padding: '5px 8px', fontSize: 11 }} onClick={() => claimHost(key)}>Nommer hôte</button>
+                              <button className="lbc-btn-ghost" style={{ padding: '5px 8px', fontSize: 11 }} onClick={() => kickFromGroup(key)} aria-label="Retirer"><LogOut size={12} /></button>
+                            </>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
-              <button className="lbc-cta lbc-cta-dark" onClick={startMatch}><Play size={18} /> Mélanger 35 cartes &amp; lancer</button>
+
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
+                {!isHost && (
+                  <button className="lbc-btn-ghost" style={{ flex: '1 1 180px', justifyContent: 'center', padding: 14 }} onClick={toggleReady}>
+                    <CheckCircle2 size={17} color={players[playerKey]?.ready ? '#16a34a' : '#71717a'} />
+                    {players[playerKey]?.ready ? 'Je suis prêt (annuler)' : 'Marquer Prêt'}
+                  </button>
+                )}
+                <button
+                  className="lbc-cta lbc-cta-dark"
+                  style={{ flex: '2 1 240px', opacity: isHost ? 1 : 0.6 }}
+                  onClick={startMatchAsHost}
+                >
+                  <Play size={18} />
+                  {isHost
+                    ? allGuestsReady
+                      ? `Lancer la partie (${MATCH_ROUNDS} manches)`
+                      : 'Forcer le lancement (invités pas tous prêts)'
+                    : 'En attente du lancement par l’hôte...'}
+                </button>
+              </div>
             </section>
           </div>
         )}
@@ -981,13 +1271,21 @@ export default function App() {
                 </span>
                 {playerEntries.map(([key, p]) => (
                   <span key={key} style={{ background: '#22222a', padding: '5px 11px', borderRadius: 8, fontSize: 12, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                    {key === hostKey && <Crown size={12} color="#fbbf24" />}
                     {p.avatar} <b>{p.name}</b> <span style={{ color: '#fbbf24', fontFamily: 'monospace' }}>{p.score || 0} pts</span>
                     {roundGuesses[key]?.locked && <CheckCircle2 size={14} color="#4ade80" />}
                   </span>
                 ))}
               </div>
-              <div style={{ background: bothLocked ? '#dc2626' : '#22222a', color: '#fff', padding: '7px 14px', borderRadius: 10, fontFamily: 'monospace', fontWeight: 900, display: 'flex', alignItems: 'center', gap: 6 }}>
-                <Clock size={15} /> {formatClock(secondsLeft)}
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                {isHost && (
+                  <button className="lbc-btn-ghost" style={{ background: '#22222a', color: '#fff', borderColor: '#3f3f46' }} onClick={backToLobbyAsHost}>
+                    Retour groupe
+                  </button>
+                )}
+                <div style={{ background: bothLocked ? '#dc2626' : '#22222a', color: '#fff', padding: '7px 14px', borderRadius: 10, fontFamily: 'monospace', fontWeight: 900, display: 'flex', alignItems: 'center', gap: 6 }}>
+                  <Clock size={15} /> {formatClock(secondsLeft)}
+                </div>
               </div>
             </div>
 
@@ -1041,7 +1339,7 @@ export default function App() {
                     <button onClick={() => setFavoriteIds((f) => ({ ...f, [currentListing.id]: !f[currentListing.id] }))} className="lbc-btn-ghost">
                       <Heart size={14} color={favoriteIds[currentListing.id] ? '#ec5a13' : '#52525b'} /> Favori
                     </button>
-                    <button onClick={() => setStatusMsg('Lien de l’annonce copié.')} className="lbc-btn-ghost"><Share2 size={14} /> Partager</button>
+                    <button onClick={copyInviteLink} className="lbc-btn-ghost"><Share2 size={14} /> Partager</button>
                     <button onClick={() => setStatusMsg('Annonce marquée pour montage.')} className="lbc-btn-ghost"><Flag size={14} /> Clip</button>
                   </div>
                 </div>
@@ -1078,9 +1376,11 @@ export default function App() {
                         <Lock size={16} /> {myGuessState?.locked ? 'Verrouillé' : 'Valider'}
                       </button>
                     </div>
-                    <button type="button" onClick={revealCurrentRound} style={{ background: 'none', border: 'none', color: '#ec5a13', fontWeight: 800, fontSize: 12, cursor: 'pointer', textAlign: 'left', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                      <CreditCard size={14} /> Révéler le prix maintenant
-                    </button>
+                    {isHost && (
+                      <button type="button" onClick={revealCurrentRound} style={{ background: 'none', border: 'none', color: '#ec5a13', fontWeight: 800, fontSize: 12, cursor: 'pointer', textAlign: 'left', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                        <CreditCard size={14} /> Révéler le prix maintenant (hôte)
+                      </button>
+                    )}
                   </form>
                 ) : (
                   <div className="anim-slide" style={{ display: 'flex', flexDirection: 'column', gap: 10, paddingTop: 12, borderTop: '1px solid #ececef' }}>
@@ -1103,9 +1403,15 @@ export default function App() {
                       {revealStage < 4 && (
                         <button className="lbc-btn-ghost" onClick={skipRevealAnimation}><FastForward size={15} /> Passer</button>
                       )}
-                      <button className="lbc-cta" onClick={handleNextRound}>
-                        {currentRoundIdx + 1 >= totalRounds ? 'Voir le podium' : 'Manche suivante'}
-                      </button>
+                      {isHost ? (
+                        <button className="lbc-cta" onClick={handleNextRound}>
+                          {currentRoundIdx + 1 >= totalRounds ? 'Voir le podium' : 'Manche suivante'}
+                        </button>
+                      ) : (
+                        <div style={{ flex: 1, textAlign: 'center', padding: 12, fontSize: 12, color: '#52525b', fontWeight: 700 }}>
+                          En attente de l’hôte pour la manche suivante...
+                        </div>
+                      )}
                     </div>
                   </div>
                 )}
@@ -1118,7 +1424,7 @@ export default function App() {
           <section className="lbc-card lbc-card-pad" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <h1 style={{ margin: 0, fontSize: 24, fontWeight: 900, display: 'flex', alignItems: 'center', gap: 10 }}><Trophy color="#ec5a13" /> Classement final</h1>
-              <button className="lbc-cta lbc-cta-dark" style={{ width: 'auto', padding: '10px 18px' }} onClick={() => setScreen('LOBBY')}><RotateCcw size={16} /> Rejouer</button>
+              <button className="lbc-cta lbc-cta-dark" style={{ width: 'auto', padding: '10px 18px' }} onClick={backToLobbyAsHost}><RotateCcw size={16} /> Retour groupe</button>
             </div>
             {[...playerEntries].sort((a, b) => (b[1].score || 0) - (a[1].score || 0)).map(([key, p], i) => (
               <div key={key} style={{ display: 'flex', justifyContent: 'space-between', padding: '14px 18px', borderRadius: 12, background: '#f4f5f7', fontWeight: 800 }}>
