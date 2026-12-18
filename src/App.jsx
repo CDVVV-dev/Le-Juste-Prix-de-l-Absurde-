@@ -901,4 +901,61 @@ export default function App() {
                   <option value="leboncoin">leboncoin</option>
                   <option value="marketplace">Facebook Marketplace</option>
                 </select>
-                <select value={newListing.category} onChange={(e) => setNewListing({ ...newListing, category: e.
+                <select value={newListing.category} onChange={(e) => setNewListing({ ...newListing, category: e.target.value })} className="px-3.5 py-2.5 rounded-xl bg-[#0F0F13] border border-white/10 text-sm">
+                  {CATEGORIES.filter((c) => c !== 'Tous').map((c) => <option key={c} value={c}>{c}</option>)}
+                </select>
+                <input type="number" required placeholder="Prix réel (€)" value={newListing.price} onChange={(e) => setNewListing({ ...newListing, price: e.target.value })} className="px-3.5 py-2.5 rounded-xl bg-[#0F0F13] border border-white/10 text-sm font-mono" />
+                <input required placeholder="Titre de l'annonce" value={newListing.title} onChange={(e) => setNewListing({ ...newListing, title: e.target.value })} className="md:col-span-2 px-3.5 py-2.5 rounded-xl bg-[#0F0F13] border border-white/10 text-sm" />
+                <input placeholder="Ville (ex: Lens 62300)" value={newListing.city} onChange={(e) => setNewListing({ ...newListing, city: e.target.value })} className="px-3.5 py-2.5 rounded-xl bg-[#0F0F13] border border-white/10 text-sm" />
+                <textarea rows={2} placeholder="Description vendeur" value={newListing.sellerNote} onChange={(e) => setNewListing({ ...newListing, sellerNote: e.target.value })} className="md:col-span-3 px-3.5 py-2.5 rounded-xl bg-[#0F0F13] border border-white/10 text-sm" />
+                <textarea rows={2} placeholder="URL photo (1 par ligne, optionnel)" value={newListing.photosText} onChange={(e) => setNewListing({ ...newListing, photosText: e.target.value })} className="md:col-span-2 px-3.5 py-2.5 rounded-xl bg-[#0F0F13] border border-white/10 text-sm font-mono" />
+                <button type="submit" className="px-4 py-2.5 rounded-xl bg-[#EC5A13] hover:bg-[#d84f0d] text-white font-bold text-sm flex items-center justify-center gap-2">
+                  <Plus className="w-4 h-4" />Enregistrer
+                </button>
+              </form>
+            </section>
+
+            <section className="bg-[#16161C] border border-white/10 rounded-2xl p-6 space-y-4">
+              <div className="flex flex-wrap gap-3 justify-between">
+                <div className="flex flex-wrap gap-1.5">
+                  {CATEGORIES.map((c) => (
+                    <button key={c} onClick={() => setSelectedCategory(c)} className={`px-3 py-1.5 rounded-lg text-xs font-bold ${selectedCategory === c ? 'bg-amber-400 text-[#0F0F12]' : 'bg-[#0F0F13] text-zinc-300 border border-white/10'}`}>
+                      {c}
+                    </button>
+                  ))}
+                </div>
+                <div className="relative w-64">
+                  <Search className="w-4 h-4 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2" />
+                  <input value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} placeholder="Rechercher..." className="w-full pl-9 pr-3 py-2 rounded-xl bg-[#0F0F13] border border-white/10 text-sm" />
+                </div>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                {filteredCatalog.map((item) => (
+                  <article key={item.id} className="border border-white/10 rounded-xl overflow-hidden bg-[#0F0F13]">
+                    <SafePhoto src={item.photos?.[0]} alt={item.title} className="w-full h-36 object-cover" />
+                    <div className="p-3.5">
+                      <div className="flex justify-between text-xs text-zinc-400">
+                        <span>{item.city}</span>
+                        <span className="font-mono font-bold text-amber-400">{formatEuro(item.price)}</span>
+                      </div>
+                      <h3 className="font-bold text-sm line-clamp-1 mt-1 text-white">{item.title}</h3>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            </section>
+          </div>
+        )}
+      </main>
+
+      {lightboxOpen && currentListing && (
+        <div className="fixed inset-0 z-50 bg-black/95 flex items-center justify-center p-4">
+          <button onClick={() => setLightboxOpen(false)} className="absolute top-4 right-4 p-2.5 rounded-xl bg-white/10 text-white">
+            <X className="w-6 h-6" />
+          </button>
+          <SafePhoto src={currentListing.photos?.[photoIdx]} alt={currentListing.title} className="max-h-[85vh] max-w-full rounded-xl object-contain" />
+        </div>
+      )}
+    </div>
+  );
+}
