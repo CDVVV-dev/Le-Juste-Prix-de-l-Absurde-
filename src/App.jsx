@@ -14,114 +14,351 @@ const FAST_SECONDS = 5;
 const CATEGORIES = ['Tous', 'Auto / Moto', 'Tech', 'Immobilier', 'Mobilier', 'Mode', 'Insolite'];
 const AVATARS = ['🐍', '🦊', '⚡', '🎯', '🛠️', '📦', '🔥', '👑'];
 
-function hashString(str) {
-  let h = 2166136261;
-  for (let i = 0; i < str.length; i++) {
-    h ^= str.charCodeAt(i);
-    h = Math.imul(h, 16777619);
-  }
-  return h >>> 0;
-}
+// Photos réelles ciblées par univers (avec secours local si un CDN bloque sur un réseau)
+const REAL_PHOTOS = {
+  clio: [
+    'https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=1200&q=85',
+    'https://images.unsplash.com/photo-1494976388531-d1058494cdd8?auto=format&fit=crop&w=1200&q=85',
+  ],
+  bmw: [
+    'https://images.unsplash.com/photo-1555215695-3004980ad54e?auto=format&fit=crop&w=1200&q=85',
+    'https://images.unsplash.com/photo-1580273916550-e323be2ae537?auto=format&fit=crop&w=1200&q=85',
+  ],
+  moto: [
+    'https://images.unsplash.com/photo-1558981403-c5f9899a28bc?auto=format&fit=crop&w=1200&q=85',
+    'https://images.unsplash.com/photo-1568772585407-9361bd9bf3a8?auto=format&fit=crop&w=1200&q=85',
+  ],
+  sportAuto: [
+    'https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1200&q=85',
+    'https://images.unsplash.com/photo-1541899481282-d53bffe3c35d?auto=format&fit=crop&w=1200&q=85',
+  ],
+  pc: [
+    'https://images.unsplash.com/photo-1587202372775-e229f172b9d7?auto=format&fit=crop&w=1200&q=85',
+    'https://images.unsplash.com/photo-1593640408182-31c70c8268f5?auto=format&fit=crop&w=1200&q=85',
+  ],
+  phone: [
+    'https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=1200&q=85',
+    'https://images.unsplash.com/photo-1592750475338-74b7b21085ab?auto=format&fit=crop&w=1200&q=85',
+  ],
+  laptop: [
+    'https://images.unsplash.com/photo-1517336714731-489689fd1ca8?auto=format&fit=crop&w=1200&q=85',
+    'https://images.unsplash.com/photo-1527443224154-c4a3942d3acf?auto=format&fit=crop&w=1200&q=85',
+  ],
+  console: [
+    'https://images.unsplash.com/photo-1606813907291-d86efa9b94db?auto=format&fit=crop&w=1200&q=85',
+    'https://images.unsplash.com/photo-1547394765-185e1e68f34e?auto=format&fit=crop&w=1200&q=85',
+  ],
+  immo: [
+    'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=1200&q=85',
+    'https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?auto=format&fit=crop&w=1200&q=85',
+  ],
+  garage: [
+    'https://images.unsplash.com/photo-1590674899484-d5640e854abe?auto=format&fit=crop&w=1200&q=85',
+    'https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=1200&q=85',
+  ],
+  meuble: [
+    'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?auto=format&fit=crop&w=1200&q=85',
+    'https://images.unsplash.com/photo-1518455027359-f3f8164ba6bd?auto=format&fit=crop&w=1200&q=85',
+    'https://images.unsplash.com/photo-1533090481720-856c6e3c1fdc?auto=format&fit=crop&w=1200&q=85',
+  ],
+  chaise: [
+    'https://images.unsplash.com/photo-1580480055273-228ff5388ef8?auto=format&fit=crop&w=1200&q=85',
+    'https://images.unsplash.com/photo-1594620302200-9a762244a156?auto=format&fit=crop&w=1200&q=85',
+  ],
+  mode: [
+    'https://images.unsplash.com/photo-1551028719-00167b16eac5?auto=format&fit=crop&w=1200&q=85',
+    'https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=1200&q=85',
+    'https://images.unsplash.com/photo-1556821840-3a63f95609a7?auto=format&fit=crop&w=1200&q=85',
+  ],
+  insolite: [
+    'https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=1200&q=85',
+    'https://images.unsplash.com/photo-1516035069371-29a1b244cc32?auto=format&fit=crop&w=1200&q=85',
+    'https://images.unsplash.com/photo-1558494949-ef010cbdcc31?auto=format&fit=crop&w=1200&q=85',
+  ],
+};
 
-function makeListingPhoto(item, angleIdx = 0) {
-  const seed = hashString(`${item.id}-${item.title}-${angleIdx}`);
+// Secours visuel discret (sans gros texte) si un CDN bloque l'image
+function makeSoftFallback(seed = 1) {
   const palettes = [
-    ['#1C1917', '#EC5A13', '#F59E0B', '#FED7AA'],
-    ['#0F172A', '#0284C7', '#38BDF8', '#BAE6FD'],
-    ['#18181B', '#7C3AED', '#FACC15', '#FEF08A'],
-    ['#132A1E', '#16A34A', '#F59E0B', '#BBF7D0'],
-    ['#2A141A', '#E11D48', '#FB923C', '#FECDD3'],
+    ['#27272A', '#EC5A13'],
+    ['#1E293B', '#0284C7'],
+    ['#292524', '#D97706'],
+    ['#1C1917', '#65A30D'],
   ];
-  const [bg, primary, secondary, soft] = palettes[seed % palettes.length];
-  const angles = [
-    { label: 'PHOTO 1/3 · VUE PRINCIPALE', dx: 640, dy: 140, r: 210, stripe: 0 },
-    { label: 'PHOTO 2/3 · DÉTAIL & ÉTAT', dx: 210, dy: 190, r: 165, stripe: 120 },
-    { label: 'PHOTO 3/3 · FICHE & CONTEXTE', dx: 710, dy: 430, r: 240, stripe: 240 },
-  ];
-  const ang = angles[angleIdx % angles.length];
-  const esc = (s) => String(s || '').replace(/[<>&"]/g, '');
-  const title = esc(item.title).slice(0, 56);
-  const sub = esc((item.clues && item.clues[angleIdx]) || item.sellerNote).slice(0, 74);
-  const specText = esc((item.specs || []).join(' · '));
-  const platformLabel = item.platform === 'marketplace' ? 'FACEBOOK MARKETPLACE' : 'LEBONCOIN';
-
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="960" height="640" viewBox="0 0 960 640">
-    <defs>
-      <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0%" stop-color="${bg}"/>
-        <stop offset="100%" stop-color="#09090B"/>
-      </linearGradient>
-    </defs>
-    <rect width="960" height="640" fill="url(#bg)"/>
-    <g opacity="0.14">
-      <line x1="${-200 + ang.stripe}" y1="0" x2="${320 + ang.stripe}" y2="640" stroke="${secondary}" stroke-width="46"/>
-      <line x1="${120 + ang.stripe}" y1="0" x2="${640 + ang.stripe}" y2="640" stroke="${primary}" stroke-width="24"/>
-    </g>
-    <circle cx="${ang.dx}" cy="${ang.dy}" r="${ang.r}" fill="${primary}" opacity="0.22"/>
-    <circle cx="${960 - ang.dx * 0.6}" cy="${640 - ang.dy * 0.5}" r="110" fill="${secondary}" opacity="0.14"/>
-    <rect x="44" y="38" width="230" height="38" rx="8" fill="${item.platform === 'marketplace' ? '#1877F2' : '#EC5A13'}"/>
-    <text x="159" y="63" text-anchor="middle" fill="#fff" font-family="Arial,sans-serif" font-size="14" font-weight="900">${platformLabel}</text>
-    <rect x="288" y="38" width="265" height="38" rx="8" fill="#ffffff18" stroke="#ffffff36"/>
-    <text x="420" y="63" text-anchor="middle" fill="${soft}" font-family="Arial,sans-serif" font-size="13" font-weight="800">${ang.label}</text>
-    <rect x="44" y="138" width="872" height="260" rx="22" fill="#00000044" stroke="#ffffff20"/>
-    <text x="80" y="205" fill="${secondary}" font-family="Arial,sans-serif" font-size="16" font-weight="800" letter-spacing="2">${esc(item.category).toUpperCase()} · ${esc(item.city).toUpperCase()}</text>
-    <text x="80" y="268" fill="#ffffff" font-family="Arial,sans-serif" font-size="34" font-weight="900">${title}</text>
-    <text x="80" y="330" fill="${soft}" font-family="Arial,sans-serif" font-size="22" font-weight="600">${sub}</text>
-    <rect x="44" y="546" width="872" height="54" rx="12" fill="#ffffff12"/>
-    <text x="68" y="580" fill="#ffffffd9" font-family="monospace" font-size="18" font-weight="700">${specText}</text>
+  const [a, b] = palettes[seed % palettes.length];
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="960" height="600" viewBox="0 0 960 600">
+    <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${a}"/><stop offset="100%" stop-color="${b}"/></linearGradient></defs>
+    <rect width="960" height="600" fill="url(#g)"/>
   </svg>`;
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 }
 
-const RAW_ITEMS = [
-  ['lbc-01', 'leboncoin', 'Renault Clio 3 1.5 dCi 85ch — CT ok du mois dernier, rayures portière', 'Auto / Moto', 'Arras (62000)', 4200, 'Distribution faite à 160 000 km. Roule tous les jours, clim à recharger.', ['Crit’Air 2, 5 portes', 'Pneus avant neufs de cet hiver', 'Petit poc aile arrière droite'], ['Diesel', '198 400 km', '5 portes']],
-  ['lbc-02', 'marketplace', 'BMW Série 3 E46 320d reprog stage 1 — papiers en règle', 'Auto / Moto', 'Lille (59000)', 6800, 'Ligne inox, jantes 18 pouces. Temps de chauffe respecté, pas sérieux s’abstenir.', ['Cote E46 propre en hausse', 'Facture embrayage + volant moteur', 'Voyant airbag allumé (natte)'], ['Diesel', '246 000 km', 'Boîte 6']],
-  ['lbc-03', 'leboncoin', 'Yamaha MT-07 2019 bridée A2 — ligne complète Akrapovič', 'Auto / Moto', 'Reims (51100)', 5950, 'Révision des 20 000 km chez concessionnaire. Dort au garage.', ['Ligne homologuée seule ≈ 900 €', 'Selle confort + leviers courts', '2 clés + carnet Yamaha'], ['A2', '21 300 km', 'ABS']],
-  ['lbc-04', 'marketplace', 'Peugeot 206 RC 2.0 177ch — sortie circuit uniquement', 'Auto / Moto', 'Rouen (76000)', 9400, 'Vidange Motul 300V, baquets. Pas de CT valide car sans cata.', ['Série numérotée rare', 'Catalyseur d’origine fourni', 'Carrosserie saine sans rouille'], ['Essence', '162 000 km', 'Sport']],
-  ['lbc-05', 'leboncoin', 'Scooter Honda Forza 125 — top case + tablier hiver', 'Auto / Moto', 'Nantes (44000)', 3350, 'Première main, carnet complet. Quelques frottements sur le garde-boue.', ['Modèle 2021', 'Bulle électrique ok', 'Révision faite il y a 1 200 km'], ['125 cm³', '19 800 km', 'Smart Key']],
-  ['lbc-06', 'marketplace', 'Golf 4 TDI 130 Match II — increvable, joint de coffre neuf', 'Auto / Moto', 'Lens (62300)', 3900, 'Je connais la valeur de ces modèles. Turbo siffle un peu à froid.', ['Intérieur cuir chauffant', 'Attelage démontable', 'Léger point de rouille bas de caisse'], ['TDI 130', '289 000 km', 'Cuir']],
-  ['lbc-07', 'leboncoin', 'PC Gamer Ryzen 7 5800X3D + RTX 3080 10Go + 32Go DDR4', 'Tech', 'Lyon (69003)', 1080, 'Pâte thermique changée, tourne nickel sur Warzone et Cyberpunk. Facture dispo.', ['Alim 850W Gold modulaire', 'Boîtier airflow + 6 ventilos', 'Vendu sans écran'], ['RTX 3080', '32 Go RAM', 'NVMe 1To']],
-  ['lbc-08', 'marketplace', 'iPhone 15 Pro 256Go Titane Naturel — batterie 87%', 'Tech', 'Bordeaux (33000)', 760, 'Micro-rayure invisible sous verre trempé. Vendu avec câble USB-C.', ['Face ID et True Tone ok', 'Coque MagSafe offerte', 'Légère marque sur le coin bas'], ['256 Go', 'Débloqué', 'Sans boîte']],
-  ['lbc-09', 'leboncoin', 'Setup simracing complet : base DD + volant GT + pédalier load cell', 'Tech', 'Strasbourg (67000)', 890, 'Remise en main propre uniquement vu le poids. Châssis alu inclus.', ['Couple 8 Nm', 'Compatible PC / PS5', 'Arrêt d’urgence fourni'], ['Direct Drive', 'PC / PS5', 'Complet']],
-  ['lbc-10', 'marketplace', 'MacBook Pro M2 16 Go / 512 Go — très bon état', 'Tech', 'Toulouse (31000)', 1190, 'Cycles batterie : 112. Utilisé pour montage vidéo léger.', ['Clavier AZERTY rétroéclairé', 'Chargeur MagSafe 67W inclus', 'iCloud déconnecté'], ['Apple M2', '512 Go', '14 pouces']],
-  ['lbc-11', 'leboncoin', 'Écran OLED 27" 240Hz QHD — 0 pixel mort', 'Tech', 'Nice (06000)', 540, 'Parfait pour FPS compétitifs. Pied d’origine jamais utilisé.', ['HDMI 2.1 + DisplayPort 1.4', 'Dalle mate anti-reflet', 'Bras articulé non inclus'], ['OLED', '240 Hz', '1440p']],
-  ['lbc-12', 'marketplace', 'PS5 Slim Lecteur + 2 manettes DualSense + 4 jeux', 'Tech', 'Marseille (13008)', 430, 'Fonctionne parfaitement, ventilateur silencieux. Pas d’envoi.', ['Aucun drift sur les sticks', 'Câble HDMI 2.1 fourni', 'Socle vertical absent'], ['1 To', '2 pads', 'Occasion']],
-  ['lbc-13', 'leboncoin', 'Chambre de bonne 8,5 m² rénovée — WC sur le palier', 'Immobilier', 'Paris 9e (75009)', 118000, 'Idéal pied-à-terre ou investisseur. Luminosité correcte l’après-midi.', ['≈ 13 800 € / m²', 'Point d’eau privatif', 'Faibles charges de copro'], ['8,5 m²', '6e étage', 'Sans asc.']],
-  ['lbc-14', 'marketplace', 'Studio 21 m² meublé — vue directe périphérique', 'Immobilier', 'Montreuil (93100)', 149000, 'Proche métro ligne 9. Double vitrage posé en 2023.', ['Louable 680 € CC / mois', 'Cave incluse', 'DPE E'], ['21 m²', 'Balcon', 'Charges 95€']],
-  ['lbc-15', 'leboncoin', 'Garage fermé 14 m² — électricité + prise renforcée', 'Immobilier', 'Lille (59800)', 34000, 'Porte basculante sécurisée. Copropriété calme.', ['Compteur divisionnaire', 'Accès badge 24/7', 'Très demandé dans le quartier'], ['14 m²', 'Box fermé', 'Résidentiel']],
-  ['lbc-16', 'leboncoin', 'T2 38 m² rez-de-chaussée — humidité à traiter', 'Immobilier', 'Le Havre (76600)', 79000, 'Beau potentiel après travaux, cave saine.', ['VMC à remplacer', 'Cuisine équipée ancienne', 'Proche gare'], ['38 m²', 'RDC', 'Travaux']],
-  ['lbc-17', 'marketplace', 'Terrain constructible 420 m² viabilisé en bordure', 'Immobilier', 'Arras (62000)', 68000, 'Bornage fait, libre constructeur.', ['Façade 16 m', 'Eau + élec en limite', 'Zone calme'], ['420 m²', 'Viabilisé', 'CU ok']],
-  ['lbc-18', 'leboncoin', 'Canapé d’angle convertible tissu gris — 1 accroc coin droit', 'Mobilier', 'Béthune (62400)', 320, 'Déhoussable et lavé. Coffre de rangement dessous.', ['Couchage 140x200', 'Acheté 999 € neuf', '2 modules à porter'], ['4 places', 'Coffre', 'À démonter']],
-  ['lbc-19', 'marketplace', 'Bureau gamer angle bois massif + caisson 3 tiroirs', 'Mobilier', 'Amiens (80000)', 190, 'Très stable, passe-câbles intégré. Prévoir camionnette.', ['Épaisseur plateau 3,8 cm', 'Aucune rayure majeure', 'Visserie complète'], ['160 cm', 'Bois', 'Occasion']],
-  ['lbc-20', 'leboncoin', 'Table basse en racine de teck — pièce unique', 'Mobilier', 'Aix-en-Provence (13100)', 650, 'Plateau verre trempé épais. Très lourde (environ 75 kg).', ['Importation artisanale', 'Verre sans éclat', 'Idéal salon spacieux'], ['Teck', 'Lourd', 'Artisanal']],
-  ['lbc-21', 'marketplace', 'Fauteuil de bureau ergonomique mesh — vérin un peu mou', 'Mobilier', 'Grenoble (38000)', 145, 'Accoudoirs 4D et appui-tête réglable.', ['Vérin de rechange ≈ 25 €', 'Tissu respirant propre', 'Roulettes silicone'], ['Mesh', 'Réglable', 'Occasion']],
-  ['lbc-22', 'leboncoin', 'Bibliothèque modulaire blanche — manque 2 chevilles', 'Mobilier', 'Dijon (21000)', 65, 'À venir chercher montée au 2e étage.', ['Style scandinave', 'Petite marque intérieure', 'Planche du bas ok'], ['180 cm', 'Blanc', 'Bon état']],
-  ['lbc-23', 'leboncoin', 'Veste Carhartt Detroit OG — patine naturelle, taille L', 'Mode', 'Paris 11e (75011)', 185, 'Col velours nickel, fermeture YKK fluide. Authentique.', ['Toile duck épaisse', 'Pas de trou aux poignets', 'Cote vintage recherchée'], ['Taille L', 'Canvas', 'Vintage']],
-  ['lbc-24', 'marketplace', 'Jordan 4 Retro Military Black 43 — portées 3 fois', 'Mode', 'Lyon (69002)', 230, 'Boîte un peu abîmée dans le placard, semelles propres.', ['Facture boutique fournie', 'Lacets d’origine', 'Légers plis de marche'], ['43 EU', 'Avec boîte', 'TBE']],
-  ['lbc-25', 'leboncoin', 'Blouson cuir véritable motard années 90 — doublure amovible', 'Mode', 'Brest (29200)', 130, 'Odeur de cave légère, à aérer. Zip principal ok.', ['Cuir épais souple', 'Coques absentes', 'Coupe courte'], ['Cuir', 'Taille M', 'Rétro']],
-  ['lbc-26', 'marketplace', 'Lot 6 sweats zippés sans marque — idéal flocage', 'Mode', 'Tourcoing (59200)', 55, 'Tailles mélangées M et L. Jamais portés.', ['≈ 9 € pièce', 'Molleton 320 g/m²', 'Sous film'], ['Lot x6', 'Coton', 'Neuf']],
-  ['lbc-27', 'leboncoin', 'Sacoche bandoulière cuir grainé — fermoir aimanté', 'Mode', 'Rennes (35000)', 48, 'Format tablette 11 pouces.', ['Sangle réglable', 'Coutures propres', 'Couture poche avant fine'], ['Cuir', 'Noir', 'Compact']],
-  ['lbc-28', 'leboncoin', 'Lot 18 câbles HDMI, VGA, péritel + multiprise 1998', 'Insolite', 'Douai (59500)', 35, 'Je ne sais plus ce qui marche mais tout est dans le carton.', ['Vente en lot', 'Pour bricoleur / récup', 'Carton lourd 6 kg'], ['Lot', 'Rétro', 'En vrac']],
-  ['lbc-29', 'marketplace', 'Distributeur automatique en fonte — pièce déco', 'Insolite', 'Metz (57000)', 290, 'Fonctionne avec pièces anciennes. Clé perdue.', ['Objet de vitrine', 'Patine d’origine', 'Pas d’envoi postal'], ['Fonte', 'Déco', 'Collector']],
-  ['lbc-30', 'leboncoin', 'Caméra DV Sony 2004 + 6 cassettes vierges — effet VHS', 'Insolite', 'Montpellier (34000)', 160, 'Chargeur inclus, batterie tient 20 min.', ['Zoom optique ok', 'Câble FireWire non fourni', 'Tendance TikTok / clip'], ['MiniDV', 'Rétro', 'Clip']],
-  ['lbc-31', 'marketplace', 'Enseigne lumineuse néon « BAR » — un coin fissuré', 'Insolite', 'Clermont-Ferrand (63000)', 115, 'S’allume bien, transfo fourni.', ['Fixation murale incluse', '12V silencieux', 'Idéal studio / garage'], ['LED/Néon', 'Murale', 'Ambiance']],
-  ['lbc-32', 'leboncoin', 'Lot 40 figurines diverses + 2 manettes Dreamcast HS', 'Insolite', 'Nancy (54000)', 95, 'Vendu en l’état pour pièces ou custom.', ['Mélange PVC / résine', 'VMU absent', 'Débarras complet'], ['Lot', 'Pièces', 'Débarras']],
-  ['lbc-33', 'marketplace', 'Machine à barbe à papa foraine — cuve inox', 'Insolite', 'Cambrai (59400)', 210, 'Testée sur sucre classique, chauffe vite.', ['Diamètre cuve 50 cm', 'Couvercle anti-projection', 'Anniversaire / asso'], ['230V', 'Événement', 'Occasion']],
-  ['lbc-34', 'leboncoin', 'Rack serveur 12U vide + tiroir coulissant', 'Insolite', 'Valenciennes (59300)', 120, 'Quelques vis manquantes, structure saine.', ['Porte vitrée fumée', 'Roulettes bloquantes', 'Homelab / baie réseau'], ['12U', 'Métal', 'Réseau']],
-  ['lbc-35', 'marketplace', 'Tapis roulant pliable — afficheur rétroéclairé HS', 'Insolite', 'Calais (62100)', 140, 'Le moteur tourne toujours, vitesse réglable au bouton.', ['Bande propre', 'Vérin hydraulique ok', 'À retirer au RDC'], ['Fitness', 'Pliable', 'À réviser']],
+const SEED_LISTINGS = [
+  {
+    id: 'lbc-01', platform: 'leboncoin', category: 'Auto / Moto', city: 'Arras (62000)', price: 4200,
+    title: 'Renault Clio 3 1.5 dCi 85ch — CT ok du mois dernier, quelques rayures',
+    sellerNote: 'Véhicule utilisé tous les jours pour trajets domicile-travail. Distribution faite à 160 000 km avec facture, vidange récente. Carrosserie propre dans l’ensemble malgré un frottement sur la portière arrière droite et une clim à recharger avant l’été.',
+    clues: { easy: 'Entre 3 500 € et 5 000 €', medium: 'CT valide + 5 portes Crit’Air 2, mais clim à revoir', hard: 'Pneus avant neufs + petit poc aile arrière droite' },
+    specs: ['Diesel', '198 400 km', '5 portes'], photos: REAL_PHOTOS.clio,
+  },
+  {
+    id: 'lbc-02', platform: 'marketplace', category: 'Auto / Moto', city: 'Lille (59000)', price: 6800,
+    title: 'BMW Série 3 E46 320d reprog stage 1 — papiers en règle',
+    sellerNote: 'Berline entretenue par passionné, reprog stage 1 sur banc, échappement inox et jantes 18 pouces. Embrayage et volant moteur récents. Temps de chauffe toujours respecté, seul bémol : voyant airbag allumé (natte passager).',
+    clues: { easy: 'Plutôt entre 5 500 € et 8 000 €', medium: 'Cote E46 en hausse + jantes 18 + embrayage neuf', hard: 'Reprog non déclarée sur carte grise, négociation possible' },
+    specs: ['Diesel', '246 000 km', 'Boîte 6'], photos: REAL_PHOTOS.bmw,
+  },
+  {
+    id: 'lbc-03', platform: 'leboncoin', category: 'Auto / Moto', city: 'Reims (51100)', price: 5950,
+    title: 'Yamaha MT-07 2019 bridée A2 — ligne complète Akrapovič',
+    sellerNote: 'Roadster très propre, toujours dormi au garage. Révision des 20 000 km effectuée en concession, selle confort, leviers courts et ligne complète Akrapovič homologuée. Deux clés et carnet d’entretien fournis.',
+    clues: { easy: 'Sous les 7 000 €', medium: 'Modèle A2 très recherché + ligne complète ≈ 900 €', hard: 'Pneu arrière à 40 %, aucun frais immédiat' },
+    specs: ['A2', '21 300 km', 'ABS'], photos: REAL_PHOTOS.moto,
+  },
+  {
+    id: 'lbc-04', platform: 'marketplace', category: 'Auto / Moto', city: 'Rouen (76000)', price: 9400,
+    title: 'Peugeot 206 RC 2.0 177ch — sortie circuit uniquement',
+    sellerNote: 'Youngtimer sportif réservé aux trackdays, vidange Motul 300V tous les 5 000 km, baquets et trains roulants sains. Catalyseur d’origine fourni mais pas de contrôle technique valide en l’état.',
+    clues: { easy: 'Au-dessus de 7 500 €', medium: 'Série numérotée rare, caisse saine sans corrosion', hard: 'Sans CT valide, mais pièce d’origine fournie' },
+    specs: ['Essence', '162 000 km', 'Sport'], photos: REAL_PHOTOS.sportAuto,
+  },
+  {
+    id: 'lbc-05', platform: 'leboncoin', category: 'Auto / Moto', city: 'Nantes (44000)', price: 3350,
+    title: 'Scooter Honda Forza 125 — top case + tablier hiver',
+    sellerNote: 'Première main suivi en concession, bulle électrique fonctionnelle, livré avec top case Honda et tablier hiver. Quelques marques superficielles sur le garde-boue avant sans gravité.',
+    clues: { easy: 'Entre 2 800 € et 4 200 €', medium: 'Millésime 2021 + accessoires hiver complets', hard: 'Révision faite il y a 1 200 km' },
+    specs: ['125 cm³', '19 800 km', 'Smart Key'], photos: REAL_PHOTOS.moto,
+  },
+  {
+    id: 'lbc-06', platform: 'marketplace', category: 'Auto / Moto', city: 'Lens (62300)', price: 3900,
+    title: 'Golf 4 TDI 130 Match II — increvable, joint de coffre neuf',
+    sellerNote: 'Finition Match II avec intérieur cuir chauffant et attelage démontable. Le moteur tourne rond mais le turbo siffle légèrement à froid et un petit point de rouille apparaît sur le bas de caisse.',
+    clues: { easy: 'Autour de 3 500 € - 4 500 €', medium: 'Finition cuir + historique connu des amateurs', hard: 'Turbo à surveiller à froid' },
+    specs: ['TDI 130', '289 000 km', 'Cuir'], photos: REAL_PHOTOS.sportAuto,
+  },
+  {
+    id: 'lbc-07', platform: 'leboncoin', category: 'Tech', city: 'Lyon (69003)', price: 1080,
+    title: 'PC Gamer Ryzen 7 5800X3D + RTX 3080 10Go + 32Go DDR4',
+    sellerNote: 'Tour montée avec soin, pâte thermique changée, alimentation 850W Gold modulaire et boîtier airflow bien ventilé. Factures disponibles, vendu sans écran ni périphériques.',
+    clues: { easy: 'Entre 900 € et 1 350 €', medium: 'CPU gaming + 32 Go RAM + GPU 10 Go', hard: 'Vendu sans écran, remise en main propre préférée' },
+    specs: ['RTX 3080', '32 Go RAM', 'NVMe 1To'], photos: REAL_PHOTOS.pc,
+  },
+  {
+    id: 'lbc-08', platform: 'marketplace', category: 'Tech', city: 'Bordeaux (33000)', price: 760,
+    title: 'iPhone 15 Pro 256Go Titane Naturel — batterie 87%',
+    sellerNote: 'Smartphone débloqué tout opérateur, Face ID et True Tone parfaits, vendu avec câble USB-C et coque MagSafe. Légère marque sur le coin inférieur, boîte d’origine perdue.',
+    clues: { easy: 'Entre 650 € et 900 €', medium: '256 Go + sans boîte d’origine', hard: 'Santé batterie à 87 %' },
+    specs: ['256 Go', 'Débloqué', 'Sans boîte'], photos: REAL_PHOTOS.phone,
+  },
+  {
+    id: 'lbc-09', platform: 'leboncoin', category: 'Tech', city: 'Strasbourg (67000)', price: 890,
+    title: 'Setup simracing complet : base DD + volant GT + pédalier load cell',
+    sellerNote: 'Ensemble prêt à rouler sur châssis aluminium rigide, base Direct Drive 8 Nm, roue GT et pédalier load cell avec arrêt d’urgence. Très lourd, retrait sur place uniquement.',
+    clues: { easy: 'Entre 750 € et 1 100 €', medium: 'Châssis alu + base DD inclus', hard: 'Poids élevé, pas d’envoi postal' },
+    specs: ['Direct Drive', 'PC / PS5', 'Complet'], photos: REAL_PHOTOS.console,
+  },
+  {
+    id: 'lbc-10', platform: 'marketplace', category: 'Tech', city: 'Toulouse (31000)', price: 1190,
+    title: 'MacBook Pro M2 16 Go / 512 Go — très bon état',
+    sellerNote: 'Ordinateur portable utilisé pour du montage léger, clavier AZERTY propre, chargeur MagSafe fourni et compte iCloud déconnecté. Seulement 112 cycles de batterie.',
+    clues: { easy: 'Au-dessus de 1 000 €', medium: '16 Go RAM + 512 Go SSD', hard: '112 cycles seulement' },
+    specs: ['Apple M2', '512 Go', '14 pouces'], photos: REAL_PHOTOS.laptop,
+  },
+  {
+    id: 'lbc-11', platform: 'leboncoin', category: 'Tech', city: 'Nice (06000)', price: 540,
+    title: 'Écran OLED 27" 240Hz QHD — 0 pixel mort',
+    sellerNote: 'Moniteur gaming ultra réactif avec ports HDMI 2.1 et DisplayPort 1.4, aucun marquage ni pixel mort. Pied d’origine jamais monté, bras articulé non fourni.',
+    clues: { easy: 'Entre 450 € et 700 €', medium: 'Dalle OLED 240 Hz en 1440p', hard: 'Sans bras articulé' },
+    specs: ['OLED', '240 Hz', '1440p'], photos: REAL_PHOTOS.laptop,
+  },
+  {
+    id: 'lbc-12', platform: 'marketplace', category: 'Tech', city: 'Marseille (13008)', price: 430,
+    title: 'PS5 Slim Lecteur + 2 manettes DualSense + 4 jeux',
+    sellerNote: 'Console silencieuse avec lecteur disque, livrée avec deux manettes sans drift, câble HDMI 2.1 et quatre jeux physiques. Socle vertical non inclus.',
+    clues: { easy: 'Entre 350 € et 520 €', medium: 'Lecteur disque + 2 manettes + 4 jeux', hard: 'Pas d’envoi, remise locale' },
+    specs: ['1 To', '2 pads', 'Occasion'], photos: REAL_PHOTOS.console,
+  },
+  {
+    id: 'lbc-13', platform: 'leboncoin', category: 'Immobilier', city: 'Paris 9e (75009)', price: 118000,
+    title: 'Chambre de bonne 8,5 m² rénovée — WC sur le palier',
+    sellerNote: 'Petite surface refaite au 6e étage sans ascenseur avec point d’eau privatif et charges maîtrisées. Exposition agréable l’après-midi, idéale pour investisseur ou pied-à-terre.',
+    clues: { easy: 'Entre 95 000 € et 145 000 €', medium: '≈ 13 800 € / m² dans le 9e', hard: 'Sans ascenseur + WC palier' },
+    specs: ['8,5 m²', '6e étage', 'Sans asc.'], photos: REAL_PHOTOS.immo,
+  },
+  {
+    id: 'lbc-14', platform: 'marketplace', category: 'Immobilier', city: 'Montreuil (93100)', price: 149000,
+    title: 'Studio 21 m² meublé — vue directe périphérique',
+    sellerNote: 'Appartement proche du métro ligne 9 avec double vitrage récent et cave. Location estimée autour de 680 € charges comprises, DPE classé E.',
+    clues: { easy: 'Entre 125 000 € et 175 000 €', medium: 'Proche métro + cave incluse', hard: 'DPE E + vue périphérique' },
+    specs: ['21 m²', 'Balcon', 'Charges 95€'], photos: REAL_PHOTOS.immo,
+  },
+  {
+    id: 'lbc-15', platform: 'leboncoin', category: 'Immobilier', city: 'Lille (59800)', price: 34000,
+    title: 'Garage fermé 14 m² — électricité + prise renforcée',
+    sellerNote: 'Box sécurisé en copropriété avec compteur divisionnaire, prise renforcée et accès 24/7. Forte demande locative dans le secteur.',
+    clues: { easy: 'Entre 25 000 € et 45 000 €', medium: 'Électricité + prise renforcée', hard: 'Secteur très tendu en stationnement' },
+    specs: ['14 m²', 'Box fermé', 'Résidentiel'], photos: REAL_PHOTOS.garage,
+  },
+  {
+    id: 'lbc-16', platform: 'leboncoin', category: 'Immobilier', city: 'Le Havre (76600)', price: 79000,
+    title: 'T2 38 m² rez-de-chaussée — humidité à traiter',
+    sellerNote: 'Logement bien situé près de la gare avec cave saine, mais VMC à remplacer et remontées d’humidité à traiter. Bon potentiel après rénovation.',
+    clues: { easy: 'Sous 100 000 €', medium: '38 m² proche gare avec travaux', hard: 'Humidité + VMC à reprendre' },
+    specs: ['38 m²', 'RDC', 'Travaux'], photos: REAL_PHOTOS.immo,
+  },
+  {
+    id: 'lbc-17', platform: 'marketplace', category: 'Immobilier', city: 'Arras (62000)', price: 68000,
+    title: 'Terrain constructible 420 m² viabilisé en bordure',
+    sellerNote: 'Parcelle bornée libre de constructeur avec 16 m de façade et réseaux en bordure. Quartier calme à proximité des axes.',
+    clues: { easy: 'Entre 55 000 € et 85 000 €', medium: 'Viabilisé + libre constructeur', hard: 'Façade 16 m, CU validé' },
+    specs: ['420 m²', 'Viabilisé', 'CU ok'], photos: REAL_PHOTOS.garage,
+  },
+  {
+    id: 'lbc-18', platform: 'leboncoin', category: 'Mobilier', city: 'Béthune (62400)', price: 320,
+    title: 'Canapé d’angle convertible tissu gris — 1 accroc coin droit',
+    sellerNote: 'Grand canapé avec coffre de rangement et couchage 140x200, housses lavées. Un petit accroc sur l’accoudoir droit, deux modules à prévoir au transport.',
+    clues: { easy: 'Entre 220 € et 450 €', medium: 'Convertible + coffre, acheté ~1 000 € neuf', hard: '1 accroc visible sur coin droit' },
+    specs: ['4 places', 'Coffre', 'À démonter'], photos: REAL_PHOTOS.meuble,
+  },
+  {
+    id: 'lbc-19', platform: 'marketplace', category: 'Mobilier', city: 'Amiens (80000)', price: 190,
+    title: 'Bureau gamer angle bois massif + caisson 3 tiroirs',
+    sellerNote: 'Plateau épais de 3,8 cm très stable avec passe-câbles intégré et caisson roulant. Aucune rayure profonde, camionnette recommandée.',
+    clues: { easy: 'Entre 130 € et 260 €', medium: 'Bois massif + caisson inclus', hard: 'Lourd, à démonter sur place' },
+    specs: ['160 cm', 'Bois', 'Occasion'], photos: REAL_PHOTOS.meuble,
+  },
+  {
+    id: 'lbc-20', platform: 'leboncoin', category: 'Mobilier', city: 'Aix-en-Provence (13100)', price: 650,
+    title: 'Table basse en racine de teck — pièce unique',
+    sellerNote: 'Pièce artisanale massive (~75 kg) surmontée d’un verre trempé sans éclat. Idéale pour grand salon, prévoir deux personnes pour le chargement.',
+    clues: { easy: 'Entre 450 € et 850 €', medium: 'Racine de teck + verre épais', hard: 'Environ 75 kg, retrait local' },
+    specs: ['Teck', 'Lourd', 'Artisanal'], photos: REAL_PHOTOS.meuble,
+  },
+  {
+    id: 'lbc-21', platform: 'marketplace', category: 'Mobilier', city: 'Grenoble (38000)', price: 145,
+    title: 'Fauteuil de bureau ergonomique mesh — vérin un peu mou',
+    sellerNote: 'Assise respirante propre, accoudoirs 4D et appui-tête réglable, roulettes silicone. Le vérin descend doucement sous charge lourde.',
+    clues: { easy: 'Entre 90 € et 210 €', medium: 'Accoudoirs 4D + mesh propre', hard: 'Vérin de rechange ≈ 25 €' },
+    specs: ['Mesh', 'Réglable', 'Occasion'], photos: REAL_PHOTOS.chaise,
+  },
+  {
+    id: 'lbc-22', platform: 'leboncoin', category: 'Mobilier', city: 'Dijon (21000)', price: 65,
+    title: 'Bibliothèque modulaire blanche — manque 2 chevilles',
+    sellerNote: 'Meuble de rangement sobre en bon état général avec petite trace intérieure. Il manque deux chevilles pour la dernière étagère.',
+    clues: { easy: 'Sous 100 €', medium: '180 cm de haut, 2e étage', hard: '2 chevilles à remplacer' },
+    specs: ['180 cm', 'Blanc', 'Bon état'], photos: REAL_PHOTOS.chaise,
+  },
+  {
+    id: 'lbc-23', platform: 'leboncoin', category: 'Mode', city: 'Paris 11e (75011)', price: 185,
+    title: 'Veste Carhartt Detroit OG — patine naturelle, taille L',
+    sellerNote: 'Toile épaisse authentique avec col velours propre et fermeture éclair fluide. Légère patine homogène sans déchirure aux poignets.',
+    clues: { easy: 'Entre 140 € et 240 €', medium: 'Modèle Detroit OG très coté', hard: 'Taille L, patine naturelle' },
+    specs: ['Taille L', 'Canvas', 'Vintage'], photos: REAL_PHOTOS.mode,
+  },
+  {
+    id: 'lbc-24', platform: 'marketplace', category: 'Mode', city: 'Lyon (69002)', price: 230,
+    title: 'Jordan 4 Retro Military Black 43 — portées 3 fois',
+    sellerNote: 'Paire quasi neuve avec facture boutique, semelles propres et lacets d’origine. Boîte légèrement marquée dans le placard.',
+    clues: { easy: 'Entre 180 € et 300 €', medium: 'Facture fournie + TBE', hard: 'Légers plis de marche' },
+    specs: ['43 EU', 'Avec boîte', 'TBE'], photos: REAL_PHOTOS.mode,
+  },
+  {
+    id: 'lbc-25', platform: 'leboncoin', category: 'Mode', city: 'Brest (29200)', price: 130,
+    title: 'Blouson cuir véritable motard années 90 — doublure amovible',
+    sellerNote: 'Cuir souple et épais avec doublure hiver amovible et zips fonctionnels. Petite odeur de stockage à aérer, coques absentes.',
+    clues: { easy: 'Entre 90 € et 180 €', medium: 'Cuir années 90, taille M', hard: 'À aérer, sans coques' },
+    specs: ['Cuir', 'Taille M', 'Rétro'], photos: REAL_PHOTOS.mode,
+  },
+  {
+    id: 'lbc-26', platform: 'marketplace', category: 'Mode', city: 'Tourcoing (59200)', price: 55,
+    title: 'Lot 6 sweats zippés sans marque — idéal flocage',
+    sellerNote: 'Six sweats neufs sous film en molleton 320 g/m², tailles M et L mélangées. Parfait pour atelier textile ou merch.',
+    clues: { easy: 'Sous 80 €', medium: 'Environ 9 € l’unité', hard: 'Tailles mélangées M/L' },
+    specs: ['Lot x6', 'Coton', 'Neuf'], photos: REAL_PHOTOS.mode,
+  },
+  {
+    id: 'lbc-27', platform: 'leboncoin', category: 'Mode', city: 'Rennes (35000)', price: 48,
+    title: 'Sacoche bandoulière cuir grainé — fermoir aimanté',
+    sellerNote: 'Format compact adapté à une tablette 11 pouces, coutures solides et sangle réglable. Petite couture fine sur la poche avant.',
+    clues: { easy: 'Entre 30 € et 75 €', medium: 'Cuir grainé format 11"', hard: 'Couture avant discrète' },
+    specs: ['Cuir', 'Noir', 'Compact'], photos: REAL_PHOTOS.mode,
+  },
+  {
+    id: 'lbc-28', platform: 'leboncoin', category: 'Insolite', city: 'Douai (59500)', price: 35,
+    title: 'Lot 18 câbles HDMI, VGA, péritel + multiprise 1998',
+    sellerNote: 'Carton de débarras d’environ 6 kg contenant vieux câbles vidéo et multiprise d’époque. Vendu sans test complet pour bricoleurs.',
+    clues: { easy: 'Sous 50 €', medium: 'Vrac rétro non testé', hard: 'Carton 6 kg à emporter' },
+    specs: ['Lot', 'Rétro', 'En vrac'], photos: REAL_PHOTOS.insolite,
+  },
+  {
+    id: 'lbc-29', platform: 'marketplace', category: 'Insolite', city: 'Metz (57000)', price: 290,
+    title: 'Distributeur automatique en fonte — pièce déco',
+    sellerNote: 'Objet ancien en fonte avec patine d’origine, mécanisme à pièces d’époque mais serrure sans clé. Pièce de vitrine lourde.',
+    clues: { easy: 'Entre 200 € et 400 €', medium: 'Fonte collector, sans clé', hard: 'Pas d’envoi postal' },
+    specs: ['Fonte', 'Déco', 'Collector'], photos: REAL_PHOTOS.insolite,
+  },
+  {
+    id: 'lbc-30', platform: 'leboncoin', category: 'Insolite', city: 'Montpellier (34000)', price: 160,
+    title: 'Caméra DV Sony 2004 + 6 cassettes vierges — effet VHS',
+    sellerNote: 'Caméscope MiniDV avec zoom optique ok, chargeur et 6 cassettes vierges. Batterie limitée à ~20 min, câble FireWire non fourni.',
+    clues: { easy: 'Entre 110 € et 220 €', medium: 'Tendance clip / TikTok + 6 cassettes', hard: 'Batterie courte (20 min)' },
+    specs: ['MiniDV', 'Rétro', 'Clip'], photos: REAL_PHOTOS.insolite,
+  },
+  {
+    id: 'lbc-31', platform: 'marketplace', category: 'Insolite', city: 'Clermont-Ferrand (63000)', price: 115,
+    title: 'Enseigne lumineuse néon « BAR » — un coin fissuré',
+    sellerNote: 'Enseigne murale 12V fournie avec transformateur, éclairage homogène malgré une fissure sur un angle. Idéal studio ou garage.',
+    clues: { easy: 'Entre 80 € et 160 €', medium: 'Transfo fourni, éclairage ok', hard: 'Un coin fissuré' },
+    specs: ['LED/Néon', 'Murale', 'Ambiance'], photos: REAL_PHOTOS.insolite,
+  },
+  {
+    id: 'lbc-32', platform: 'leboncoin', category: 'Insolite', city: 'Nancy (54000)', price: 95,
+    title: 'Lot 40 figurines diverses + 2 manettes Dreamcast HS',
+    sellerNote: 'Débarras complet mêlant figurines PVC/résine et deux manettes Dreamcast non fonctionnelles sans VMU. Idéal custom ou pièces.',
+    clues: { easy: 'Sous 130 €', medium: '40 figurines + 2 pads HS', hard: 'Sans VMU, en l’état' },
+    specs: ['Lot', 'Pièces', 'Débarras'], photos: REAL_PHOTOS.insolite,
+  },
+  {
+    id: 'lbc-33', platform: 'marketplace', category: 'Insolite', city: 'Cambrai (59400)', price: 210,
+    title: 'Machine à barbe à papa foraine — cuve inox',
+    sellerNote: 'Appareil 230V testé avec sucre classique, chauffe rapide, cuve inox 50 cm et couvercle anti-projection. Prêt pour événements.',
+    clues: { easy: 'Entre 160 € et 280 €', medium: 'Cuve inox 50 cm testée', hard: 'Usage asso / anniversaire' },
+    specs: ['230V', 'Événement', 'Occasion'], photos: REAL_PHOTOS.insolite,
+  },
+  {
+    id: 'lbc-34', platform: 'leboncoin', category: 'Insolite', city: 'Valenciennes (59300)', price: 120,
+    title: 'Rack serveur 12U vide + tiroir coulissant',
+    sellerNote: 'Baie 12U saine avec porte vitrée fumée, roulettes bloquantes et tiroir. Quelques vis de montage manquantes.',
+    clues: { easy: 'Entre 85 € et 170 €', medium: 'Porte vitrée + roulettes', hard: 'Quelques vis manquantes' },
+    specs: ['12U', 'Métal', 'Réseau'], photos: REAL_PHOTOS.insolite,
+  },
+  {
+    id: 'lbc-35', platform: 'marketplace', category: 'Insolite', city: 'Calais (62100)', price: 140,
+    title: 'Tapis roulant pliable — afficheur rétroéclairé HS',
+    sellerNote: 'Moteur toujours opérationnel avec réglage manuel de vitesse, bande propre et vérin hydraulique ok. Écran rétroéclairé hors service.',
+    clues: { easy: 'Entre 90 € et 200 €', medium: 'Moteur ok, au RDC', hard: 'Afficheur HS' },
+    specs: ['Fitness', 'Pliable', 'À réviser'], photos: REAL_PHOTOS.insolite,
+  },
 ];
 
-const SEED_LISTINGS = RAW_ITEMS.map(([id, platform, title, category, city, price, sellerNote, clues, specs]) => {
-  const item = { id, platform, title, category, city, price, sellerNote, clues, specs };
-  return {
-    ...item,
-    photos: [
-      makeListingPhoto(item, 0),
-      makeListingPhoto(item, 1),
-      makeListingPhoto(item, 2),
-    ],
-  };
-});
+function SafeListingImage({ photos = [], alt, className = '', style = {}, seed = 1 }) {
+  const [idx, setIdx] = useState(0);
+  const fallback = useMemo(() => makeSoftFallback(seed), [seed]);
+  useEffect(() => setIdx(0), [photos]);
+  const src = idx < photos.length ? photos[idx] : fallback;
+  return (
+    <img
+      src={src}
+      alt={alt}
+      loading="lazy"
+      className={className}
+      style={style}
+      onError={() => {
+        if (idx < photos.length) setIdx((n) => n + 1);
+      }}
+    />
+  );
+}
 
 function playBeep(freq = 660, duration = 0.14, type = 'sine', volume = 0.08) {
   try {
@@ -219,14 +456,10 @@ export default function App() {
   const [joinInput, setJoinInput] = useState('');
   const [lastDeckIds, setLastDeckIds] = useState(() => new Set());
   const [roomData, setRoomData] = useState(() => ({
-    code: 'LIVE01',
-    status: 'LOBBY',
-    roundIndex: 0,
-    roundStartedAt: Date.now(),
+    code: 'LIVE01', status: 'LOBBY', roundIndex: 0, roundStartedAt: Date.now(),
     deck: pickRandomDeck(SEED_LISTINGS, MATCH_ROUNDS),
     players: { 'Cody#1000': { name: 'Cody', avatar: '🐍', code: '1000', score: 0 } },
-    guesses: {},
-    revealed: {},
+    guesses: {}, revealed: {},
   }));
 
   const [statusMsg, setStatusMsg] = useState('');
@@ -234,7 +467,7 @@ export default function App() {
   const [favoriteIds, setFavoriteIds] = useState({});
   const [guessInput, setGuessInput] = useState('');
   const [hideNote, setHideNote] = useState(false);
-  const [showClues, setShowClues] = useState(true);
+  const [clueLevel, setClueLevel] = useState(1); // 0 = caché, 1 = facile, 2 = moyen, 3 = difficile
   const [blurTrapPhoto, setBlurTrapPhoto] = useState(false);
   const [photoIdx, setPhotoIdx] = useState(0);
   const [lightboxOpen, setLightboxOpen] = useState(false);
@@ -257,13 +490,8 @@ export default function App() {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('Tous');
   const [newListing, setNewListing] = useState({
-    platform: 'leboncoin',
-    title: '',
-    category: 'Auto / Moto',
-    city: 'Arras (62000)',
-    price: '',
-    sellerNote: '',
-    cluesText: '',
+    platform: 'leboncoin', title: '', category: 'Auto / Moto', city: 'Arras (62000)',
+    price: '', sellerNote: '', easyClue: '', mediumClue: '', hardClue: '', photoUrl: '',
   });
 
   const allListingsPool = useMemo(() => [...customListings, ...SEED_LISTINGS], [customListings]);
@@ -413,6 +641,7 @@ export default function App() {
     setLocalRevealed(false);
     setRevealStage(0);
     setLockBanner(false);
+    setClueLevel(1);
     fastTriggeredRef.current = false;
     setSecondsLeft(ROUND_SECONDS);
   }, [currentRoundIdx, roomData?.roundStartedAt]);
@@ -507,10 +736,9 @@ export default function App() {
   const addCustomListing = (e) => {
     e.preventDefault();
     const priceNum = Number(newListing.price);
-    const clues = newListing.cluesText.split('\n').map((s) => s.trim()).filter(Boolean);
     if (!newListing.title.trim() || !Number.isFinite(priceNum) || priceNum <= 0) return;
 
-    const base = {
+    const item = {
       id: `custom-${Date.now()}`,
       platform: newListing.platform,
       title: newListing.title.trim(),
@@ -518,16 +746,20 @@ export default function App() {
       city: newListing.city.trim() || 'France',
       price: priceNum,
       sellerNote: newListing.sellerNote.trim() || 'Annonce ajoutée manuellement.',
-      clues: clues.length ? clues : ['Indice ajouté par l’équipe'],
+      clues: {
+        easy: newListing.easyClue.trim() || 'Fourchette large à débattre',
+        medium: newListing.mediumClue.trim() || 'État et options à vérifier',
+        hard: newListing.hardClue.trim() || 'Détail clé sur la fiche',
+      },
       specs: ['Ajout manuel', 'Mode Absurde'],
+      photos: newListing.photoUrl.trim() ? [newListing.photoUrl.trim()] : REAL_PHOTOS.insolite,
     };
-    const item = { ...base, photos: [makeListingPhoto(base, 0), makeListingPhoto(base, 1), makeListingPhoto(base, 2)] };
 
     const next = [item, ...customListings];
     setCustomListings(next);
     try { localStorage.setItem('cdv_custom_listings', JSON.stringify(next)); } catch {}
-    setNewListing({ platform: 'leboncoin', title: '', category: 'Auto / Moto', city: 'Arras (62000)', price: '', sellerNote: '', cluesText: '' });
-    setStatusMsg('Annonce ajoutée avec 3 visuels uniques.');
+    setNewListing({ platform: 'leboncoin', title: '', category: 'Auto / Moto', city: 'Arras (62000)', price: '', sellerNote: '', easyClue: '', mediumClue: '', hardClue: '', photoUrl: '' });
+    setStatusMsg('Annonce ajoutée au catalogue.');
   };
 
   const filteredCatalog = useMemo(() => {
@@ -538,7 +770,8 @@ export default function App() {
     });
   }, [allListingsPool, selectedCategory, searchQuery]);
 
-  const currentPhotos = currentListing?.photos || [];
+  const currentPhotos = currentListing?.photos || REAL_PHOTOS.insolite;
+  const cluesObj = currentListing?.clues || {};
 
   return (
     <div className="lbc-app">
@@ -561,7 +794,7 @@ export default function App() {
         .lbc-card-pad { padding: 20px; }
         .lbc-gallery { position: relative; aspect-ratio: 16/10; background: #111; overflow: hidden; }
         .lbc-gallery img { width: 100%; height: 100%; object-fit: cover; transition: transform .35s ease, filter .25s ease; }
-        .lbc-thumbs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 10px 14px; background: #fafafa; border-top: 1px solid #ececef; }
+        .lbc-thumbs { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; padding: 10px 14px; background: #fafafa; border-top: 1px solid #ececef; }
         .lbc-thumb { border: 2px solid transparent; border-radius: 10px; overflow: hidden; padding: 0; background: #111; cursor: pointer; aspect-ratio: 16/9; }
         .lbc-thumb.active { border-color: #ec5a13; }
         .lbc-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -689,9 +922,9 @@ export default function App() {
 
             <section className="lbc-card lbc-col-7 lbc-card-pad" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 20 }}>
               <div>
-                <div className="lbc-studio-pill" style={{ display: 'inline-block', marginBottom: 12 }}>Édition YouTube · 105 visuels uniques</div>
+                <div className="lbc-studio-pill" style={{ display: 'inline-block', marginBottom: 12 }}>Édition YouTube · Indices Facile / Moyen / Difficile</div>
                 <h2 style={{ fontSize: 30, fontWeight: 900, margin: '0 0 8px', letterSpacing: '-0.02em' }}>Prêt pour le tournage</h2>
-                <p style={{ color: '#52525b', margin: 0, fontSize: 14 }}>3 photos dédiées par annonce, tirage anti-doublon à chaque partie, indices terrain et révélation slot-machine.</p>
+                <p style={{ color: '#52525b', margin: 0, fontSize: 14 }}>35 annonces détaillées, photos réelles multi-angles, 3 niveaux d’indices progressifs et révélation slot-machine.</p>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 12, marginTop: 18 }}>
                   <div style={{ background: '#f4f5f7', borderRadius: 14, padding: 14 }}><div style={{ fontSize: 24, fontWeight: 900, fontFamily: 'monospace' }}>{allListingsPool.length}</div><div style={{ fontSize: 12, color: '#52525b' }}>Annonces</div></div>
                   <div style={{ background: '#f4f5f7', borderRadius: 14, padding: 14 }}><div style={{ fontSize: 24, fontWeight: 900, fontFamily: 'monospace', color: '#ec5a13' }}>{MATCH_ROUNDS}</div><div style={{ fontSize: 12, color: '#52525b' }}>Cartes / match</div></div>
@@ -725,7 +958,7 @@ export default function App() {
             <div className="lbc-grid-2">
               <section className="lbc-card lbc-col-7">
                 <div className="lbc-gallery">
-                  <img src={currentPhotos[photoIdx]} alt={currentListing.title} className={blurTrapPhoto ? 'lbc-blur' : ''} />
+                  <SafeListingImage photos={currentPhotos.slice(photoIdx)} alt={currentListing.title} className={blurTrapPhoto ? 'lbc-blur' : ''} seed={currentRoundIdx + 1} />
                   <div style={{ position: 'absolute', top: 14, right: 14, display: 'flex', gap: 8 }}>
                     <button onClick={() => setBlurTrapPhoto((b) => !b)} className="lbc-btn-ghost" style={{ background: 'rgba(20,20,24,.78)', color: '#fff', borderColor: 'rgba(255,255,255,.2)' }}>
                       {blurTrapPhoto ? <Eye size={15} /> : <EyeOff size={15} />}
@@ -749,8 +982,8 @@ export default function App() {
                 {currentPhotos.length > 1 && (
                   <div className="lbc-thumbs">
                     {currentPhotos.map((src, idx) => (
-                      <button key={idx} className={`lbc-thumb ${photoIdx === idx ? 'active' : ''}`} onClick={() => setPhotoIdx(idx)}>
-                        <img src={src} alt={`Aperçu ${idx + 1}`} />
+                      <button key={src} className={`lbc-thumb ${photoIdx === idx ? 'active' : ''}`} onClick={() => setPhotoIdx(idx)}>
+                        <SafeListingImage photos={[src]} alt={`Aperçu ${idx + 1}`} seed={currentRoundIdx + idx + 10} />
                       </button>
                     ))}
                   </div>
@@ -784,21 +1017,43 @@ export default function App() {
                         {hideNote ? 'Dévoiler' : 'Masquer'}
                       </button>
                     </div>
-                    <p className={hideNote ? 'lbc-blur' : ''} style={{ margin: 0, fontSize: 14, lineHeight: 1.55 }}>{currentListing.sellerNote}</p>
+                    <p className={hideNote ? 'lbc-blur' : ''} style={{ margin: 0, fontSize: 14, lineHeight: 1.6 }}>{currentListing.sellerNote}</p>
                   </div>
 
                   <div className="lbc-clue-box">
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8, gap: 6, flexWrap: 'wrap' }}>
                       <span style={{ fontSize: 11, fontWeight: 900, textTransform: 'uppercase', color: '#c2410c', display: 'flex', alignItems: 'center', gap: 6 }}>
-                        <Lightbulb size={14} /> Indices terrain
+                        <Lightbulb size={14} /> Indices progressifs
                       </span>
-                      <button onClick={() => setShowClues((c) => !c)} style={{ background: 'none', border: 'none', color: '#141418', fontWeight: 700, fontSize: 12, cursor: 'pointer' }}>
-                        {showClues ? 'Masquer' : 'Afficher'}
-                      </button>
+                      <div style={{ display: 'flex', gap: 4 }}>
+                        {[
+                          { lvl: 0, label: 'Off' },
+                          { lvl: 1, label: 'Facile' },
+                          { lvl: 2, label: 'Moyen' },
+                          { lvl: 3, label: 'Difficile' },
+                        ].map((b) => (
+                          <button
+                            key={b.lvl}
+                            onClick={() => setClueLevel(b.lvl)}
+                            style={{
+                              padding: '3px 8px', borderRadius: 999, border: '1px solid #fdba74',
+                              background: clueLevel >= b.lvl && b.lvl > 0 ? '#ec5a13' : clueLevel === 0 && b.lvl === 0 ? '#141418' : '#fff',
+                              color: (clueLevel >= b.lvl && b.lvl > 0) || (clueLevel === 0 && b.lvl === 0) ? '#fff' : '#9a3412',
+                              fontSize: 11, fontWeight: 800, cursor: 'pointer',
+                            }}
+                          >
+                            {b.label}
+                          </button>
+                        ))}
+                      </div>
                     </div>
-                    {showClues && (
+                    {clueLevel === 0 ? (
+                      <div style={{ fontSize: 12, color: '#71717a' }}>Indices masqués — clique sur Facile, Moyen ou Difficile.</div>
+                    ) : (
                       <ul style={{ margin: 0, paddingLeft: 18, fontSize: 13, color: '#27272a', display: 'flex', flexDirection: 'column', gap: 5 }}>
-                        {(currentListing.clues || []).map((clue) => <li key={clue}>{clue}</li>)}
+                        {clueLevel >= 1 && cluesObj.easy && <li><b>Facile :</b> {cluesObj.easy}</li>}
+                        {clueLevel >= 2 && cluesObj.medium && <li><b>Moyen :</b> {cluesObj.medium}</li>}
+                        {clueLevel >= 3 && cluesObj.hard && <li><b>Difficile :</b> {cluesObj.hard}</li>}
                       </ul>
                     )}
                   </div>
@@ -813,12 +1068,8 @@ export default function App() {
                   <form onSubmit={handleLockPrice} style={{ display: 'flex', flexDirection: 'column', gap: 10, paddingTop: 12, borderTop: '1px solid #ececef' }}>
                     <div style={{ display: 'flex', gap: 8 }}>
                       <input
-                        type="number"
-                        min="0"
-                        required
-                        disabled={Boolean(myGuessState?.locked)}
-                        value={guessInput}
-                        onChange={(e) => setGuessInput(e.target.value)}
+                        type="number" min="0" required disabled={Boolean(myGuessState?.locked)}
+                        value={guessInput} onChange={(e) => setGuessInput(e.target.value)}
                         placeholder="Estimation en €"
                         style={{ flex: 1, padding: '12px 14px', borderRadius: 12, border: '1px solid #d4d4d8', fontFamily: 'monospace', fontSize: 16, fontWeight: 700 }}
                       />
@@ -895,8 +1146,11 @@ export default function App() {
                 <input type="number" required placeholder="Prix réel (€)" value={newListing.price} onChange={(e) => setNewListing({ ...newListing, price: e.target.value })} style={{ padding: 10, borderRadius: 10, border: '1px solid #d4d4d8' }} />
                 <input required placeholder="Titre" value={newListing.title} onChange={(e) => setNewListing({ ...newListing, title: e.target.value })} style={{ padding: 10, borderRadius: 10, border: '1px solid #d4d4d8' }} />
                 <input placeholder="Ville" value={newListing.city} onChange={(e) => setNewListing({ ...newListing, city: e.target.value })} style={{ padding: 10, borderRadius: 10, border: '1px solid #d4d4d8' }} />
-                <input placeholder="Note vendeur" value={newListing.sellerNote} onChange={(e) => setNewListing({ ...newListing, sellerNote: e.target.value })} style={{ padding: 10, borderRadius: 10, border: '1px solid #d4d4d8' }} />
-                <input placeholder="Indices (1 par ligne)" value={newListing.cluesText} onChange={(e) => setNewListing({ ...newListing, cluesText: e.target.value })} style={{ padding: 10, borderRadius: 10, border: '1px solid #d4d4d8' }} />
+                <input placeholder="Note vendeur détaillée" value={newListing.sellerNote} onChange={(e) => setNewListing({ ...newListing, sellerNote: e.target.value })} style={{ padding: 10, borderRadius: 10, border: '1px solid #d4d4d8' }} />
+                <input placeholder="Indice facile" value={newListing.easyClue} onChange={(e) => setNewListing({ ...newListing, easyClue: e.target.value })} style={{ padding: 10, borderRadius: 10, border: '1px solid #d4d4d8' }} />
+                <input placeholder="Indice moyen" value={newListing.mediumClue} onChange={(e) => setNewListing({ ...newListing, mediumClue: e.target.value })} style={{ padding: 10, borderRadius: 10, border: '1px solid #d4d4d8' }} />
+                <input placeholder="Indice difficile" value={newListing.hardClue} onChange={(e) => setNewListing({ ...newListing, hardClue: e.target.value })} style={{ padding: 10, borderRadius: 10, border: '1px solid #d4d4d8' }} />
+                <input placeholder="URL photo (optionnel)" value={newListing.photoUrl} onChange={(e) => setNewListing({ ...newListing, photoUrl: e.target.value })} style={{ padding: 10, borderRadius: 10, border: '1px solid #d4d4d8' }} />
                 <button type="submit" className="lbc-cta"><Plus size={16} /> Enregistrer</button>
               </form>
             </section>
@@ -916,10 +1170,10 @@ export default function App() {
                 </div>
               </div>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: 14 }}>
-                {filteredCatalog.map((item) => (
+                {filteredCatalog.map((item, i) => (
                   <article key={item.id} className="lbc-card">
                     <div className="lbc-gallery" style={{ aspectRatio: '16/10' }}>
-                      <img src={item.photos?.[0]} alt={item.title} />
+                      <SafeListingImage photos={item.photos} alt={item.title} seed={i + 1} />
                     </div>
                     <div className="lbc-card-pad">
                       <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: '#71717a' }}>
@@ -939,7 +1193,7 @@ export default function App() {
       {lightboxOpen && currentListing && (
         <div className="lbc-overlay" style={{ background: 'rgba(0,0,0,.92)' }}>
           <button onClick={() => setLightboxOpen(false)} className="lbc-btn-ghost" style={{ position: 'fixed', top: 18, right: 18, background: '#141418', color: '#fff' }}><X size={20} /></button>
-          <img src={currentPhotos[photoIdx]} alt={currentListing.title} style={{ maxHeight: '85vh', maxWidth: '92vw', borderRadius: 14, objectFit: 'contain' }} />
+          <SafeListingImage photos={currentPhotos.slice(photoIdx)} alt={currentListing.title} style={{ maxHeight: '85vh', maxWidth: '92vw', borderRadius: 14, objectFit: 'contain' }} seed={currentRoundIdx + 1} />
         </div>
       )}
     </div>
