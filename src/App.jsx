@@ -3,7 +3,7 @@ import {
   Search, Plus, Users, Clock, CheckCircle2, Eye, EyeOff, Trophy,
   Copy, Check, Flag, ChevronLeft, ChevronRight, Maximize2, X,
   Database, Play, RotateCcw, Volume2, VolumeX, Sparkles, MapPin,
-  FastForward, Lock, Layers, ShieldCheck, Heart, Share2, Lightbulb,
+  FastForward, Lock, Layers, ShieldCheck, Heart, Share2,
   CreditCard, Store, Shuffle, MessageCircle,
 } from 'lucide-react';
 
@@ -14,70 +14,6 @@ const FAST_SECONDS = 5;
 const CATEGORIES = ['Tous', 'Auto / Moto', 'Tech', 'Immobilier', 'Mobilier', 'Mode', 'Insolite'];
 const AVATARS = ['🐍', '🦊', '⚡', '🎯', '🛠️', '📦', '🔥', '👑'];
 
-// Photos réelles ciblées par univers (avec secours local si un CDN bloque sur un réseau)
-const REAL_PHOTOS = {
-  clio: [
-    'https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=1200&q=85',
-    'https://images.unsplash.com/photo-1494976388531-d1058494cdd8?auto=format&fit=crop&w=1200&q=85',
-  ],
-  bmw: [
-    'https://images.unsplash.com/photo-1555215695-3004980ad54e?auto=format&fit=crop&w=1200&q=85',
-    'https://images.unsplash.com/photo-1580273916550-e323be2ae537?auto=format&fit=crop&w=1200&q=85',
-  ],
-  moto: [
-    'https://images.unsplash.com/photo-1558981403-c5f9899a28bc?auto=format&fit=crop&w=1200&q=85',
-    'https://images.unsplash.com/photo-1568772585407-9361bd9bf3a8?auto=format&fit=crop&w=1200&q=85',
-  ],
-  sportAuto: [
-    'https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1200&q=85',
-    'https://images.unsplash.com/photo-1541899481282-d53bffe3c35d?auto=format&fit=crop&w=1200&q=85',
-  ],
-  pc: [
-    'https://images.unsplash.com/photo-1587202372775-e229f172b9d7?auto=format&fit=crop&w=1200&q=85',
-    'https://images.unsplash.com/photo-1593640408182-31c70c8268f5?auto=format&fit=crop&w=1200&q=85',
-  ],
-  phone: [
-    'https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=1200&q=85',
-    'https://images.unsplash.com/photo-1592750475338-74b7b21085ab?auto=format&fit=crop&w=1200&q=85',
-  ],
-  laptop: [
-    'https://images.unsplash.com/photo-1517336714731-489689fd1ca8?auto=format&fit=crop&w=1200&q=85',
-    'https://images.unsplash.com/photo-1527443224154-c4a3942d3acf?auto=format&fit=crop&w=1200&q=85',
-  ],
-  console: [
-    'https://images.unsplash.com/photo-1606813907291-d86efa9b94db?auto=format&fit=crop&w=1200&q=85',
-    'https://images.unsplash.com/photo-1547394765-185e1e68f34e?auto=format&fit=crop&w=1200&q=85',
-  ],
-  immo: [
-    'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=1200&q=85',
-    'https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?auto=format&fit=crop&w=1200&q=85',
-  ],
-  garage: [
-    'https://images.unsplash.com/photo-1590674899484-d5640e854abe?auto=format&fit=crop&w=1200&q=85',
-    'https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=1200&q=85',
-  ],
-  meuble: [
-    'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?auto=format&fit=crop&w=1200&q=85',
-    'https://images.unsplash.com/photo-1518455027359-f3f8164ba6bd?auto=format&fit=crop&w=1200&q=85',
-    'https://images.unsplash.com/photo-1533090481720-856c6e3c1fdc?auto=format&fit=crop&w=1200&q=85',
-  ],
-  chaise: [
-    'https://images.unsplash.com/photo-1580480055273-228ff5388ef8?auto=format&fit=crop&w=1200&q=85',
-    'https://images.unsplash.com/photo-1594620302200-9a762244a156?auto=format&fit=crop&w=1200&q=85',
-  ],
-  mode: [
-    'https://images.unsplash.com/photo-1551028719-00167b16eac5?auto=format&fit=crop&w=1200&q=85',
-    'https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=1200&q=85',
-    'https://images.unsplash.com/photo-1556821840-3a63f95609a7?auto=format&fit=crop&w=1200&q=85',
-  ],
-  insolite: [
-    'https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=1200&q=85',
-    'https://images.unsplash.com/photo-1516035069371-29a1b244cc32?auto=format&fit=crop&w=1200&q=85',
-    'https://images.unsplash.com/photo-1558494949-ef010cbdcc31?auto=format&fit=crop&w=1200&q=85',
-  ],
-};
-
-// Secours visuel discret (sans gros texte) si un CDN bloque l'image
 function makeSoftFallback(seed = 1) {
   const palettes = [
     ['#27272A', '#EC5A13'],
@@ -93,251 +29,357 @@ function makeSoftFallback(seed = 1) {
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 }
 
+// Chaque annonce possède ses propres photos dédiées (aucune photo partagée entre deux annonces)
 const SEED_LISTINGS = [
   {
     id: 'lbc-01', platform: 'leboncoin', category: 'Auto / Moto', city: 'Arras (62000)', price: 4200,
     title: 'Renault Clio 3 1.5 dCi 85ch — CT ok du mois dernier, quelques rayures',
-    sellerNote: 'Véhicule utilisé tous les jours pour trajets domicile-travail. Distribution faite à 160 000 km avec facture, vidange récente. Carrosserie propre dans l’ensemble malgré un frottement sur la portière arrière droite et une clim à recharger avant l’été.',
-    clues: { easy: 'Entre 3 500 € et 5 000 €', medium: 'CT valide + 5 portes Crit’Air 2, mais clim à revoir', hard: 'Pneus avant neufs + petit poc aile arrière droite' },
-    specs: ['Diesel', '198 400 km', '5 portes'], photos: REAL_PHOTOS.clio,
+    sellerNote: 'Bonjour, je vends ma Clio 3 diesel 5 portes (Crit’Air 2) qui me sert tous les jours pour mes trajets domicile-travail. La distribution et la pompe à eau ont été faites à 160 000 km avec facture à l’appui, vidange et filtres faits récemment, et les deux pneus avant sont neufs de cet hiver. Le contrôle technique est valide depuis le mois dernier. Côté défauts, il y a un frottement sur la portière arrière droite, un petit poc sur l’aile et la climatisation sera à recharger avant l’été. Double des clés fourni, prix légèrement discutable devant le véhicule.',
+    specs: ['Diesel', '198 400 km', '5 portes', 'Manuelle', 'Crit’Air 2'],
+    photos: [
+      'https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=1200&q=85',
+      'https://images.unsplash.com/photo-1502877338535-766e1452684a?auto=format&fit=crop&w=1200&q=85',
+    ],
   },
   {
     id: 'lbc-02', platform: 'marketplace', category: 'Auto / Moto', city: 'Lille (59000)', price: 6800,
     title: 'BMW Série 3 E46 320d reprog stage 1 — papiers en règle',
-    sellerNote: 'Berline entretenue par passionné, reprog stage 1 sur banc, échappement inox et jantes 18 pouces. Embrayage et volant moteur récents. Temps de chauffe toujours respecté, seul bémol : voyant airbag allumé (natte passager).',
-    clues: { easy: 'Plutôt entre 5 500 € et 8 000 €', medium: 'Cote E46 en hausse + jantes 18 + embrayage neuf', hard: 'Reprog non déclarée sur carte grise, négociation possible' },
-    specs: ['Diesel', '246 000 km', 'Boîte 6'], photos: REAL_PHOTOS.bmw,
+    sellerNote: 'Vends BMW 320d E46 phase 2 suivie par passionné. Reprogrammation stage 1 sur banc, ligne inox complète et jantes 18 pouces en très bon état. L’embrayage et le volant moteur bimasse ont été remplacés avec factures disponibles, temps de chauffe et d’arrêt toujours respectés. La cote des E46 propres monte régulièrement mais je tiens compte du voyant airbag allumé (capteur de présence siège passager) et de la reprog non mentionnée sur la carte grise. Pas sérieux s’abstenir.',
+    specs: ['Diesel', '246 000 km', 'Boîte 6', 'Propulsion'],
+    photos: [
+      'https://images.unsplash.com/photo-1555215695-3004980ad54e?auto=format&fit=crop&w=1200&q=85',
+      'https://images.unsplash.com/photo-1580273916550-e323be2ae537?auto=format&fit=crop&w=1200&q=85',
+    ],
   },
   {
     id: 'lbc-03', platform: 'leboncoin', category: 'Auto / Moto', city: 'Reims (51100)', price: 5950,
     title: 'Yamaha MT-07 2019 bridée A2 — ligne complète Akrapovič',
-    sellerNote: 'Roadster très propre, toujours dormi au garage. Révision des 20 000 km effectuée en concession, selle confort, leviers courts et ligne complète Akrapovič homologuée. Deux clés et carnet d’entretien fournis.',
-    clues: { easy: 'Sous les 7 000 €', medium: 'Modèle A2 très recherché + ligne complète ≈ 900 €', hard: 'Pneu arrière à 40 %, aucun frais immédiat' },
-    specs: ['A2', '21 300 km', 'ABS'], photos: REAL_PHOTOS.moto,
+    sellerNote: 'À vendre Yamaha MT-07 millésime 2019 bridée 35 kW pour permis A2, dort exclusivement en garage fermé. La grosse révision des 20 000 km vient d’être effectuée en concession Yamaha avec tampon sur le carnet d’entretien. Équipée d’une ligne complète Akrapovič homologuée (valeur neuve autour de 900 €), selle confort et leviers courts. Pneu arrière à 40 % d’usure, aucun frais immédiat à prévoir, deux clés noires plus la clé rouge.',
+    specs: ['A2 (35 kW)', '21 300 km', 'ABS', '2019'],
+    photos: [
+      'https://images.unsplash.com/photo-1558981403-c5f9899a28bc?auto=format&fit=crop&w=1200&q=85',
+      'https://images.unsplash.com/photo-1558981806-ec527fa84c39?auto=format&fit=crop&w=1200&q=85',
+    ],
   },
   {
     id: 'lbc-04', platform: 'marketplace', category: 'Auto / Moto', city: 'Rouen (76000)', price: 9400,
     title: 'Peugeot 206 RC 2.0 177ch — sortie circuit uniquement',
-    sellerNote: 'Youngtimer sportif réservé aux trackdays, vidange Motul 300V tous les 5 000 km, baquets et trains roulants sains. Catalyseur d’origine fourni mais pas de contrôle technique valide en l’état.',
-    clues: { easy: 'Au-dessus de 7 500 €', medium: 'Série numérotée rare, caisse saine sans corrosion', hard: 'Sans CT valide, mais pièce d’origine fournie' },
-    specs: ['Essence', '162 000 km', 'Sport'], photos: REAL_PHOTOS.sportAuto,
+    sellerNote: 'Véritable 206 RC série numérotée utilisée uniquement en sortie loisir sur circuit, caisse très saine sans aucune rouille perforante. Vidange à la Motul 300V tous les 5 000 km, sièges baquets d’origine en bel état et trains roulants révisés. Le catalyseur d’origine est fourni dans le coffre mais la voiture est vendue sans contrôle technique valide en raison de la ligne décatalysée.',
+    specs: ['Essence', '162 000 km', '177 ch', 'Manuelle'],
+    photos: [
+      'https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1200&q=85',
+      'https://images.unsplash.com/photo-1494976388531-d1058494cdd8?auto=format&fit=crop&w=1200&q=85',
+    ],
   },
   {
     id: 'lbc-05', platform: 'leboncoin', category: 'Auto / Moto', city: 'Nantes (44000)', price: 3350,
     title: 'Scooter Honda Forza 125 — top case + tablier hiver',
-    sellerNote: 'Première main suivi en concession, bulle électrique fonctionnelle, livré avec top case Honda et tablier hiver. Quelques marques superficielles sur le garde-boue avant sans gravité.',
-    clues: { easy: 'Entre 2 800 € et 4 200 €', medium: 'Millésime 2021 + accessoires hiver complets', hard: 'Révision faite il y a 1 200 km' },
-    specs: ['125 cm³', '19 800 km', 'Smart Key'], photos: REAL_PHOTOS.moto,
+    sellerNote: 'Vends Honda Forza 125 première main de 2021 avec carnet complet suivi en concession. La bulle électrique fonctionne parfaitement, vendu avec le top case d’origine Honda et le tablier hiver Tucano. Dernière révision effectuée il y a 1 200 km. Quelques frottements superficiels sur le garde-boue avant suite à un accrochage à l’arrêt dans le parking.',
+    specs: ['125 cm³', '19 800 km', 'Smart Key', '2021'],
+    photos: [
+      'https://images.unsplash.com/photo-1568772585407-9361bd9bf3a8?auto=format&fit=crop&w=1200&q=85',
+      'https://images.unsplash.com/photo-1609630875171-b1321377ee65?auto=format&fit=crop&w=1200&q=85',
+    ],
   },
   {
     id: 'lbc-06', platform: 'marketplace', category: 'Auto / Moto', city: 'Lens (62300)', price: 3900,
     title: 'Golf 4 TDI 130 Match II — increvable, joint de coffre neuf',
-    sellerNote: 'Finition Match II avec intérieur cuir chauffant et attelage démontable. Le moteur tourne rond mais le turbo siffle légèrement à froid et un petit point de rouille apparaît sur le bas de caisse.',
-    clues: { easy: 'Autour de 3 500 € - 4 500 €', medium: 'Finition cuir + historique connu des amateurs', hard: 'Turbo à surveiller à froid' },
-    specs: ['TDI 130', '289 000 km', 'Cuir'], photos: REAL_PHOTOS.sportAuto,
+    sellerNote: 'Golf 4 finition Match II avec intérieur cuir chauffant, régulateur de vitesse et attelage démontable. Les connaisseurs savent ce que vaut le bloc TDI 130 en boîte 6. Le joint de coffre vient d’être changé, démarrage au quart de tour, mais le turbo siffle un peu à froid pendant deux minutes et un petit point de rouille débute sur le bas de caisse droit.',
+    specs: ['TDI 130', '289 000 km', 'Cuir', 'Boîte 6'],
+    photos: [
+      'https://images.unsplash.com/photo-1541899481282-d53bffe3c35d?auto=format&fit=crop&w=1200&q=85',
+      'https://images.unsplash.com/photo-1542362567-b07e54358753?auto=format&fit=crop&w=1200&q=85',
+    ],
   },
   {
     id: 'lbc-07', platform: 'leboncoin', category: 'Tech', city: 'Lyon (69003)', price: 1080,
     title: 'PC Gamer Ryzen 7 5800X3D + RTX 3080 10Go + 32Go DDR4',
-    sellerNote: 'Tour montée avec soin, pâte thermique changée, alimentation 850W Gold modulaire et boîtier airflow bien ventilé. Factures disponibles, vendu sans écran ni périphériques.',
-    clues: { easy: 'Entre 900 € et 1 350 €', medium: 'CPU gaming + 32 Go RAM + GPU 10 Go', hard: 'Vendu sans écran, remise en main propre préférée' },
-    specs: ['RTX 3080', '32 Go RAM', 'NVMe 1To'], photos: REAL_PHOTOS.pc,
+    sellerNote: 'Tour gaming montée proprement, pâte thermique changée il y a un mois, tourne sans broncher sur Warzone et Cyberpunk en 1440p. Équipée d’un Ryzen 7 5800X3D, une RTX 3080 10 Go, 32 Go de RAM DDR4, un SSD NVMe 1 To et une alimentation 850W Gold modulaire dans un boîtier airflow avec 6 ventilateurs. Factures d’achat disponibles, vendu sans écran ni clavier.',
+    specs: ['RTX 3080 10Go', '32 Go RAM', 'NVMe 1 To', '850W Gold'],
+    photos: [
+      'https://images.unsplash.com/photo-1587202372775-e229f172b9d7?auto=format&fit=crop&w=1200&q=85',
+      'https://images.unsplash.com/photo-1593640408182-31c70c8268f5?auto=format&fit=crop&w=1200&q=85',
+    ],
   },
   {
     id: 'lbc-08', platform: 'marketplace', category: 'Tech', city: 'Bordeaux (33000)', price: 760,
     title: 'iPhone 15 Pro 256Go Titane Naturel — batterie 87%',
-    sellerNote: 'Smartphone débloqué tout opérateur, Face ID et True Tone parfaits, vendu avec câble USB-C et coque MagSafe. Légère marque sur le coin inférieur, boîte d’origine perdue.',
-    clues: { easy: 'Entre 650 € et 900 €', medium: '256 Go + sans boîte d’origine', hard: 'Santé batterie à 87 %' },
-    specs: ['256 Go', 'Débloqué', 'Sans boîte'], photos: REAL_PHOTOS.phone,
+    sellerNote: 'Vends iPhone 15 Pro 256 Go coloris Titane Naturel débloqué tout opérateur, jamais ouvert ni réparé. Face ID, True Tone et capteurs photo impeccables. Capacité batterie à 87 %, micro-rayure invisible sous verre trempé et légère trace d’impact sur le coin inférieur gauche. Vendu avec câble USB-C tressé et coque MagSafe mais sans la boîte d’origine.',
+    specs: ['256 Go', 'Batterie 87%', 'Débloqué', 'Sans boîte'],
+    photos: [
+      'https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=1200&q=85',
+      'https://images.unsplash.com/photo-1592750475338-74b7b21085ab?auto=format&fit=crop&w=1200&q=85',
+    ],
   },
   {
     id: 'lbc-09', platform: 'leboncoin', category: 'Tech', city: 'Strasbourg (67000)', price: 890,
     title: 'Setup simracing complet : base DD + volant GT + pédalier load cell',
-    sellerNote: 'Ensemble prêt à rouler sur châssis aluminium rigide, base Direct Drive 8 Nm, roue GT et pédalier load cell avec arrêt d’urgence. Très lourd, retrait sur place uniquement.',
-    clues: { easy: 'Entre 750 € et 1 100 €', medium: 'Châssis alu + base DD inclus', hard: 'Poids élevé, pas d’envoi postal' },
-    specs: ['Direct Drive', 'PC / PS5', 'Complet'], photos: REAL_PHOTOS.console,
+    sellerNote: 'Ensemble complet prêt à rouler comprenant un châssis profilé aluminium rigide, une base Direct Drive 8 Nm, une roue GT avec palettes magnétiques, le bouton d’arrêt d’urgence et un pédalier load cell 3 pédales. Très bon ressenti sur Assetto Corsa et iRacing. Vu le poids et l’encombrement, remise en main propre uniquement à Strasbourg.',
+    specs: ['Direct Drive 8Nm', 'Load Cell', 'Châssis alu'],
+    photos: [
+      'https://images.unsplash.com/photo-1547394765-185e1e68f34e?auto=format&fit=crop&w=1200&q=85',
+      'https://images.unsplash.com/photo-1593305841991-05c297ba4575?auto=format&fit=crop&w=1200&q=85',
+    ],
   },
   {
     id: 'lbc-10', platform: 'marketplace', category: 'Tech', city: 'Toulouse (31000)', price: 1190,
     title: 'MacBook Pro M2 16 Go / 512 Go — très bon état',
-    sellerNote: 'Ordinateur portable utilisé pour du montage léger, clavier AZERTY propre, chargeur MagSafe fourni et compte iCloud déconnecté. Seulement 112 cycles de batterie.',
-    clues: { easy: 'Au-dessus de 1 000 €', medium: '16 Go RAM + 512 Go SSD', hard: '112 cycles seulement' },
-    specs: ['Apple M2', '512 Go', '14 pouces'], photos: REAL_PHOTOS.laptop,
+    sellerNote: 'MacBook Pro 14 pouces puce Apple M2 avec 16 Go de mémoire unifiée et 512 Go de SSD. Utilisé uniquement à la maison pour du montage vidéo léger, clavier AZERTY rétroéclairé sans touches brillantes et seulement 112 cycles de batterie. Livré avec son chargeur MagSafe 67W d’origine, compte iCloud déconnecté devant vous.',
+    specs: ['Apple M2', '16 Go / 512 Go', '112 cycles'],
+    photos: [
+      'https://images.unsplash.com/photo-1517336714731-489689fd1ca8?auto=format&fit=crop&w=1200&q=85',
+      'https://images.unsplash.com/photo-1611186871348-b1ce696e52c9?auto=format&fit=crop&w=1200&q=85',
+    ],
   },
   {
     id: 'lbc-11', platform: 'leboncoin', category: 'Tech', city: 'Nice (06000)', price: 540,
     title: 'Écran OLED 27" 240Hz QHD — 0 pixel mort',
-    sellerNote: 'Moniteur gaming ultra réactif avec ports HDMI 2.1 et DisplayPort 1.4, aucun marquage ni pixel mort. Pied d’origine jamais monté, bras articulé non fourni.',
-    clues: { easy: 'Entre 450 € et 700 €', medium: 'Dalle OLED 240 Hz en 1440p', hard: 'Sans bras articulé' },
-    specs: ['OLED', '240 Hz', '1440p'], photos: REAL_PHOTOS.laptop,
+    sellerNote: 'Moniteur gaming OLED 27 pouces en définition 2560x1440 et 240 Hz, temps de réponse quasi instantané idéal pour les FPS compétitifs. Dalle mate anti-reflet sans aucun marquage ni pixel mort, connectique HDMI 2.1 et DisplayPort 1.4. Le pied d’origine n’a jamais servi car il était sur un bras articulé (non fourni).',
+    specs: ['OLED 27"', '240 Hz', '1440p QHD'],
+    photos: [
+      'https://images.unsplash.com/photo-1527443224154-c4a3942d3acf?auto=format&fit=crop&w=1200&q=85',
+      'https://images.unsplash.com/photo-1586210579191-33b45e38fa2c?auto=format&fit=crop&w=1200&q=85',
+    ],
   },
   {
     id: 'lbc-12', platform: 'marketplace', category: 'Tech', city: 'Marseille (13008)', price: 430,
     title: 'PS5 Slim Lecteur + 2 manettes DualSense + 4 jeux',
-    sellerNote: 'Console silencieuse avec lecteur disque, livrée avec deux manettes sans drift, câble HDMI 2.1 et quatre jeux physiques. Socle vertical non inclus.',
-    clues: { easy: 'Entre 350 € et 520 €', medium: 'Lecteur disque + 2 manettes + 4 jeux', hard: 'Pas d’envoi, remise locale' },
-    specs: ['1 To', '2 pads', 'Occasion'], photos: REAL_PHOTOS.console,
+    sellerNote: 'Vends PlayStation 5 Slim édition standard avec lecteur disque 1 To, très silencieuse et propre. Fournie avec deux manettes DualSense officielles sans aucun drift sur les joysticks, le câble HDMI 2.1, le câble secteur et quatre jeux physiques récents. Il manque juste le petit socle vertical en plastique. Pas d’envoi.',
+    specs: ['1 To Lecteur', '2 manettes', '4 jeux'],
+    photos: [
+      'https://images.unsplash.com/photo-1606813907291-d86efa9b94db?auto=format&fit=crop&w=1200&q=85',
+      'https://images.unsplash.com/photo-1622297845775-5ff3fef71d13?auto=format&fit=crop&w=1200&q=85',
+    ],
   },
   {
     id: 'lbc-13', platform: 'leboncoin', category: 'Immobilier', city: 'Paris 9e (75009)', price: 118000,
     title: 'Chambre de bonne 8,5 m² rénovée — WC sur le palier',
-    sellerNote: 'Petite surface refaite au 6e étage sans ascenseur avec point d’eau privatif et charges maîtrisées. Exposition agréable l’après-midi, idéale pour investisseur ou pied-à-terre.',
-    clues: { easy: 'Entre 95 000 € et 145 000 €', medium: '≈ 13 800 € / m² dans le 9e', hard: 'Sans ascenseur + WC palier' },
-    specs: ['8,5 m²', '6e étage', 'Sans asc.'], photos: REAL_PHOTOS.immo,
+    sellerNote: 'Dans le 9e arrondissement, chambre de service rénovée de 8,5 m² loi Carrez située au 6e et dernier étage sans ascenseur d’un immeuble haussmannien bien tenu. Coin kitchenette équipé avec point d’eau privatif et douche, toilettes propres sur le palier partagées avec deux lots. Exposition ouest lumineuse l’après-midi, faibles charges de copropriété (environ 35 €/mois), idéal investisseur ou pied-à-terre.',
+    specs: ['8,5 m² Carrez', '6e sans asc.', 'Charges 35€/m'],
+    photos: [
+      'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=1200&q=85',
+      'https://images.unsplash.com/photo-1536376072261-38c75010e6c9?auto=format&fit=crop&w=1200&q=85',
+    ],
   },
   {
     id: 'lbc-14', platform: 'marketplace', category: 'Immobilier', city: 'Montreuil (93100)', price: 149000,
     title: 'Studio 21 m² meublé — vue directe périphérique',
-    sellerNote: 'Appartement proche du métro ligne 9 avec double vitrage récent et cave. Location estimée autour de 680 € charges comprises, DPE classé E.',
-    clues: { easy: 'Entre 125 000 € et 175 000 €', medium: 'Proche métro + cave incluse', hard: 'DPE E + vue périphérique' },
-    specs: ['21 m²', 'Balcon', 'Charges 95€'], photos: REAL_PHOTOS.immo,
+    sellerNote: 'Studio vendu meublé à 6 minutes à pied du métro ligne 9, au 4e étage avec petit balcon et cave saine en sous-sol. Double vitrage phonique posé en 2023 limitant le bruit malgré la vue directe sur le boulevard périphérique. Rentabilité locative autour de 680 € charges comprises par mois, DPE classé E, charges mensuelles 95 €.',
+    specs: ['21 m²', 'Balcon + Cave', 'DPE E'],
+    photos: [
+      'https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?auto=format&fit=crop&w=1200&q=85',
+      'https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?auto=format&fit=crop&w=1200&q=85',
+    ],
   },
   {
     id: 'lbc-15', platform: 'leboncoin', category: 'Immobilier', city: 'Lille (59800)', price: 34000,
     title: 'Garage fermé 14 m² — électricité + prise renforcée',
-    sellerNote: 'Box sécurisé en copropriété avec compteur divisionnaire, prise renforcée et accès 24/7. Forte demande locative dans le secteur.',
-    clues: { easy: 'Entre 25 000 € et 45 000 €', medium: 'Électricité + prise renforcée', hard: 'Secteur très tendu en stationnement' },
-    specs: ['14 m²', 'Box fermé', 'Résidentiel'], photos: REAL_PHOTOS.garage,
+    sellerNote: 'Box fermé en sous-sol sécurisé d’une résidence récente avec accès par bip et badge 24h/24. Surface de 14 m² permettant de garer une berline et une moto, équipé d’un compteur divisionnaire et d’une prise électrique renforcée. Secteur très tendu pour le stationnement, forte demande locative.',
+    specs: ['14 m²', 'Prise renforcée', 'Accès 24/7'],
+    photos: [
+      'https://images.unsplash.com/photo-1590674899484-d5640e854abe?auto=format&fit=crop&w=1200&q=85',
+      'https://images.unsplash.com/photo-1573348722427-f1d6819fdf98?auto=format&fit=crop&w=1200&q=85',
+    ],
   },
   {
     id: 'lbc-16', platform: 'leboncoin', category: 'Immobilier', city: 'Le Havre (76600)', price: 79000,
     title: 'T2 38 m² rez-de-chaussée — humidité à traiter',
-    sellerNote: 'Logement bien situé près de la gare avec cave saine, mais VMC à remplacer et remontées d’humidité à traiter. Bon potentiel après rénovation.',
-    clues: { easy: 'Sous 100 000 €', medium: '38 m² proche gare avec travaux', hard: 'Humidité + VMC à reprendre' },
-    specs: ['38 m²', 'RDC', 'Travaux'], photos: REAL_PHOTOS.immo,
+    sellerNote: 'Appartement deux pièces de 38 m² en rez-de-chaussée à proximité immédiate de la gare, vendu avec une cave saine. Beau potentiel après rafraîchissement mais il faut prévoir le remplacement de la VMC, le traitement de remontées d’humidité sur le mur du séjour et la remise au goût du jour de la cuisine.',
+    specs: ['38 m²', 'RDC', 'À rénover'],
+    photos: [
+      'https://images.unsplash.com/photo-1493809842364-78817add7ffb?auto=format&fit=crop&w=1200&q=85',
+      'https://images.unsplash.com/photo-1484154218962-a197022b5858?auto=format&fit=crop&w=1200&q=85',
+    ],
   },
   {
     id: 'lbc-17', platform: 'marketplace', category: 'Immobilier', city: 'Arras (62000)', price: 68000,
     title: 'Terrain constructible 420 m² viabilisé en bordure',
-    sellerNote: 'Parcelle bornée libre de constructeur avec 16 m de façade et réseaux en bordure. Quartier calme à proximité des axes.',
-    clues: { easy: 'Entre 55 000 € et 85 000 €', medium: 'Viabilisé + libre constructeur', hard: 'Façade 16 m, CU validé' },
-    specs: ['420 m²', 'Viabilisé', 'CU ok'], photos: REAL_PHOTOS.garage,
+    sellerNote: 'Terrain plat et borné de 420 m² libre de tout constructeur dans un quartier résidentiel calme en périphérie d’Arras. Façade de 16 mètres, certificat d’urbanisme opérationnel validé et réseaux eau/électricité/télécom arrivant directement en bordure de parcelle.',
+    specs: ['420 m²', 'Viabilisé', 'Façade 16 m'],
+    photos: [
+      'https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=1200&q=85',
+      'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=1200&q=85',
+    ],
   },
   {
     id: 'lbc-18', platform: 'leboncoin', category: 'Mobilier', city: 'Béthune (62400)', price: 320,
     title: 'Canapé d’angle convertible tissu gris — 1 accroc coin droit',
-    sellerNote: 'Grand canapé avec coffre de rangement et couchage 140x200, housses lavées. Un petit accroc sur l’accoudoir droit, deux modules à prévoir au transport.',
-    clues: { easy: 'Entre 220 € et 450 €', medium: 'Convertible + coffre, acheté ~1 000 € neuf', hard: '1 accroc visible sur coin droit' },
-    specs: ['4 places', 'Coffre', 'À démonter'], photos: REAL_PHOTOS.meuble,
+    sellerNote: 'Grand canapé d’angle 4 places en tissu gris chiné acheté près de 1 000 € il y a trois ans. Fonction convertible avec couchage 140x200 et grand coffre de rangement sous la méridienne. Housses entièrement lavées mais il y a un accroc visible sur l’accoudoir droit. Se sépare en deux modules pour le transport.',
+    specs: ['4 places', 'Convertible', 'Coffre'],
+    photos: [
+      'https://images.unsplash.com/photo-1555041469-a586c61ea9bc?auto=format&fit=crop&w=1200&q=85',
+      'https://images.unsplash.com/photo-1540574163026-643ea20ade25?auto=format&fit=crop&w=1200&q=85',
+    ],
   },
   {
     id: 'lbc-19', platform: 'marketplace', category: 'Mobilier', city: 'Amiens (80000)', price: 190,
     title: 'Bureau gamer angle bois massif + caisson 3 tiroirs',
-    sellerNote: 'Plateau épais de 3,8 cm très stable avec passe-câbles intégré et caisson roulant. Aucune rayure profonde, camionnette recommandée.',
-    clues: { easy: 'Entre 130 € et 260 €', medium: 'Bois massif + caisson inclus', hard: 'Lourd, à démonter sur place' },
-    specs: ['160 cm', 'Bois', 'Occasion'], photos: REAL_PHOTOS.meuble,
+    sellerNote: 'Bureau d’angle de 160 cm avec plateau en bois massif épais de 3,8 cm ultra rigide pouvant supporter trois écrans sur bras sans fléchir. Goulotte passe-câbles métallique intégrée dessous et caisson roulant 3 tiroirs assorti. Aucune rayure profonde, prévoir une camionnette ou le démonter sur place.',
+    specs: ['160 cm', 'Bois massif', 'Caisson inclus'],
+    photos: [
+      'https://images.unsplash.com/photo-1518455027359-f3f8164ba6bd?auto=format&fit=crop&w=1200&q=85',
+      'https://images.unsplash.com/photo-1593642632823-8f785ba67e45?auto=format&fit=crop&w=1200&q=85',
+    ],
   },
   {
     id: 'lbc-20', platform: 'leboncoin', category: 'Mobilier', city: 'Aix-en-Provence (13100)', price: 650,
     title: 'Table basse en racine de teck — pièce unique',
-    sellerNote: 'Pièce artisanale massive (~75 kg) surmontée d’un verre trempé sans éclat. Idéale pour grand salon, prévoir deux personnes pour le chargement.',
-    clues: { easy: 'Entre 450 € et 850 €', medium: 'Racine de teck + verre épais', hard: 'Environ 75 kg, retrait local' },
-    specs: ['Teck', 'Lourd', 'Artisanal'], photos: REAL_PHOTOS.meuble,
+    sellerNote: 'Table basse artisanale sculptée dans une véritable racine de teck massif importée, surmontée d’un plateau en verre trempé épais sans aucun éclat. Pièce très massive pesant environ 75 kg, idéale pour un grand salon. Venir à deux personnes minimum pour le chargement.',
+    specs: ['Racine de teck', 'Verre trempé', '~75 kg'],
+    photos: [
+      'https://images.unsplash.com/photo-1533090481720-856c6e3c1fdc?auto=format&fit=crop&w=1200&q=85',
+      'https://images.unsplash.com/photo-1532372320572-cda25653a26d?auto=format&fit=crop&w=1200&q=85',
+    ],
   },
   {
     id: 'lbc-21', platform: 'marketplace', category: 'Mobilier', city: 'Grenoble (38000)', price: 145,
     title: 'Fauteuil de bureau ergonomique mesh — vérin un peu mou',
-    sellerNote: 'Assise respirante propre, accoudoirs 4D et appui-tête réglable, roulettes silicone. Le vérin descend doucement sous charge lourde.',
-    clues: { easy: 'Entre 90 € et 210 €', medium: 'Accoudoirs 4D + mesh propre', hard: 'Vérin de rechange ≈ 25 €' },
-    specs: ['Mesh', 'Réglable', 'Occasion'], photos: REAL_PHOTOS.chaise,
+    sellerNote: 'Siège ergonomique avec dossier en maille mesh respirante propre, soutien lombaire, accoudoirs réglables 4D, appui-tête et roulettes silencieuses en silicone. Tout fonctionne sauf le vérin pneumatique qui redescend doucement au bout d’une heure (pièce standard à une vingtaine d’euros).',
+    specs: ['Mesh', 'Accoudoirs 4D', 'Vérin à revoir'],
+    photos: [
+      'https://images.unsplash.com/photo-1580480055273-228ff5388ef8?auto=format&fit=crop&w=1200&q=85',
+      'https://images.unsplash.com/photo-1505843490538-5133c6c7d0e1?auto=format&fit=crop&w=1200&q=85',
+    ],
   },
   {
     id: 'lbc-22', platform: 'leboncoin', category: 'Mobilier', city: 'Dijon (21000)', price: 65,
     title: 'Bibliothèque modulaire blanche — manque 2 chevilles',
-    sellerNote: 'Meuble de rangement sobre en bon état général avec petite trace intérieure. Il manque deux chevilles pour la dernière étagère.',
-    clues: { easy: 'Sous 100 €', medium: '180 cm de haut, 2e étage', hard: '2 chevilles à remplacer' },
-    specs: ['180 cm', 'Blanc', 'Bon état'], photos: REAL_PHOTOS.chaise,
+    sellerNote: 'Étagère bibliothèque blanche style scandinave de 180 cm de hauteur, structure stable et planches propres à part une petite marque intérieure. Il manque seulement deux chevilles de support pour la dernière tablette du haut. À récupérer montée au 2e étage.',
+    specs: ['180 cm', 'Blanc', '2e étage'],
+    photos: [
+      'https://images.unsplash.com/photo-1594620302200-9a762244a156?auto=format&fit=crop&w=1200&q=85',
+      'https://images.unsplash.com/photo-1507089947368-19c1da9775ae?auto=format&fit=crop&w=1200&q=85',
+    ],
   },
   {
     id: 'lbc-23', platform: 'leboncoin', category: 'Mode', city: 'Paris 11e (75011)', price: 185,
     title: 'Veste Carhartt Detroit OG — patine naturelle, taille L',
-    sellerNote: 'Toile épaisse authentique avec col velours propre et fermeture éclair fluide. Légère patine homogène sans déchirure aux poignets.',
-    clues: { easy: 'Entre 140 € et 240 €', medium: 'Modèle Detroit OG très coté', hard: 'Taille L, patine naturelle' },
-    specs: ['Taille L', 'Canvas', 'Vintage'], photos: REAL_PHOTOS.mode,
+    sellerNote: 'Véritable veste Carhartt Detroit OG en toile duck épaisse avec col velours côtelé propre et fermeture éclair YKK fluide. Belle patine homogène sans aucune déchirure ni trou aux poignets, modèle vintage très recherché en taille L.',
+    specs: ['Taille L', 'Toile Duck', 'Vintage'],
+    photos: [
+      'https://images.unsplash.com/photo-1551028719-00167b16eac5?auto=format&fit=crop&w=1200&q=85',
+      'https://images.unsplash.com/photo-1591047139829-d91aecb6caea?auto=format&fit=crop&w=1200&q=85',
+    ],
   },
   {
     id: 'lbc-24', platform: 'marketplace', category: 'Mode', city: 'Lyon (69002)', price: 230,
     title: 'Jordan 4 Retro Military Black 43 — portées 3 fois',
-    sellerNote: 'Paire quasi neuve avec facture boutique, semelles propres et lacets d’origine. Boîte légèrement marquée dans le placard.',
-    clues: { easy: 'Entre 180 € et 300 €', medium: 'Facture fournie + TBE', hard: 'Légers plis de marche' },
-    specs: ['43 EU', 'Avec boîte', 'TBE'], photos: REAL_PHOTOS.mode,
+    sellerNote: 'Paire authentique en taille 43 EU portée seulement trois fois par temps sec, semelles extérieures quasi neuves, lacets d’origine et facture boutique fournie. Légers plis naturels à l’avant et boîte un peu abîmée au fond du placard.',
+    specs: ['43 EU', 'Avec facture', 'TBE'],
+    photos: [
+      'https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=1200&q=85',
+      'https://images.unsplash.com/photo-1549298916-b41d501d3772?auto=format&fit=crop&w=1200&q=85',
+    ],
   },
   {
     id: 'lbc-25', platform: 'leboncoin', category: 'Mode', city: 'Brest (29200)', price: 130,
     title: 'Blouson cuir véritable motard années 90 — doublure amovible',
-    sellerNote: 'Cuir souple et épais avec doublure hiver amovible et zips fonctionnels. Petite odeur de stockage à aérer, coques absentes.',
-    clues: { easy: 'Entre 90 € et 180 €', medium: 'Cuir années 90, taille M', hard: 'À aérer, sans coques' },
-    specs: ['Cuir', 'Taille M', 'Rétro'], photos: REAL_PHOTOS.mode,
+    sellerNote: 'Blouson en cuir de vachette épais et souple des années 90, coupe courte taille M avec doublure thermique zippée amovible et fermetures fonctionnelles. Vendu sans coques de protection et avec une légère odeur de stockage en cave à aérer.',
+    specs: ['Cuir épais', 'Taille M', 'Années 90'],
+    photos: [
+      'https://images.unsplash.com/photo-1520975916090-3105956dac38?auto=format&fit=crop&w=1200&q=85',
+      'https://images.unsplash.com/photo-1551488831-00ddcb6c6bd3?auto=format&fit=crop&w=1200&q=85',
+    ],
   },
   {
     id: 'lbc-26', platform: 'marketplace', category: 'Mode', city: 'Tourcoing (59200)', price: 55,
     title: 'Lot 6 sweats zippés sans marque — idéal flocage',
-    sellerNote: 'Six sweats neufs sous film en molleton 320 g/m², tailles M et L mélangées. Parfait pour atelier textile ou merch.',
-    clues: { easy: 'Sous 80 €', medium: 'Environ 9 € l’unité', hard: 'Tailles mélangées M/L' },
-    specs: ['Lot x6', 'Coton', 'Neuf'], photos: REAL_PHOTOS.mode,
+    sellerNote: 'Lot indivisible de 6 sweats à capuche zippés neufs encore sous film plastique, molleton épais 320 g/m² sans étiquette de marque au col. Tailles mélangées M et L, idéal pour atelier de flocage, broderie ou lancement de marque.',
+    specs: ['Lot x6', '320 g/m²', 'Neuf sous film'],
+    photos: [
+      'https://images.unsplash.com/photo-1556821840-3a63f95609a7?auto=format&fit=crop&w=1200&q=85',
+      'https://images.unsplash.com/photo-1578768079052-aa76e52ff62e?auto=format&fit=crop&w=1200&q=85',
+    ],
   },
   {
     id: 'lbc-27', platform: 'leboncoin', category: 'Mode', city: 'Rennes (35000)', price: 48,
     title: 'Sacoche bandoulière cuir grainé — fermoir aimanté',
-    sellerNote: 'Format compact adapté à une tablette 11 pouces, coutures solides et sangle réglable. Petite couture fine sur la poche avant.',
-    clues: { easy: 'Entre 30 € et 75 €', medium: 'Cuir grainé format 11"', hard: 'Couture avant discrète' },
-    specs: ['Cuir', 'Noir', 'Compact'], photos: REAL_PHOTOS.mode,
+    sellerNote: 'Sacoche homme noire en cuir grainé souple pouvant accueillir une tablette jusqu’à 11 pouces, bandoulière réglable et fermoir aimanté pratique. Très bon état général avec juste une petite couture fine légèrement décousue sur le coin de la poche avant.',
+    specs: ['Cuir grainé', 'Format 11"', 'Noir'],
+    photos: [
+      'https://images.unsplash.com/photo-1548036328-c9fa89d128fa?auto=format&fit=crop&w=1200&q=85',
+      'https://images.unsplash.com/photo-1590874103328-eac38a683ce7?auto=format&fit=crop&w=1200&q=85',
+    ],
   },
   {
     id: 'lbc-28', platform: 'leboncoin', category: 'Insolite', city: 'Douai (59500)', price: 35,
     title: 'Lot 18 câbles HDMI, VGA, péritel + multiprise 1998',
-    sellerNote: 'Carton de débarras d’environ 6 kg contenant vieux câbles vidéo et multiprise d’époque. Vendu sans test complet pour bricoleurs.',
-    clues: { easy: 'Sous 50 €', medium: 'Vrac rétro non testé', hard: 'Carton 6 kg à emporter' },
-    specs: ['Lot', 'Rétro', 'En vrac'], photos: REAL_PHOTOS.insolite,
+    sellerNote: 'Gros carton de débarras pesant environ 6 kg rempli de 18 câbles audio/vidéo (HDMI, VGA, péritel, RCA) accompagnés d’une multiprise vintage de 1998. Je n’ai pas le temps de tout tester un par un donc vendu en lot pour bricoleur ou récupération.',
+    specs: ['Lot 18 câbles', '~6 kg', 'Non testé'],
+    photos: [
+      'https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=1200&q=85',
+      'https://images.unsplash.com/photo-1555664424-778a1e5e1b48?auto=format&fit=crop&w=1200&q=85',
+    ],
   },
   {
     id: 'lbc-29', platform: 'marketplace', category: 'Insolite', city: 'Metz (57000)', price: 290,
     title: 'Distributeur automatique en fonte — pièce déco',
-    sellerNote: 'Objet ancien en fonte avec patine d’origine, mécanisme à pièces d’époque mais serrure sans clé. Pièce de vitrine lourde.',
-    clues: { easy: 'Entre 200 € et 400 €', medium: 'Fonte collector, sans clé', hard: 'Pas d’envoi postal' },
-    specs: ['Fonte', 'Déco', 'Collector'], photos: REAL_PHOTOS.insolite,
+    sellerNote: 'Ancien distributeur mécanique en fonte lourde avec belle patine d’époque, idéal en décoration de salon ou vitrine de boutique. Le monnayeur réagit avec d’anciennes pièces mais la clé de la serrure supérieure a été perdue. Aucun envoi postal vu le poids.',
+    specs: ['Fonte massive', 'Sans clé', 'Main propre'],
+    photos: [
+      'https://images.unsplash.com/photo-1513506003901-1e6a229e2d15?auto=format&fit=crop&w=1200&q=85',
+      'https://images.unsplash.com/photo-1509281373149-e957c6296406?auto=format&fit=crop&w=1200&q=85',
+    ],
   },
   {
     id: 'lbc-30', platform: 'leboncoin', category: 'Insolite', city: 'Montpellier (34000)', price: 160,
     title: 'Caméra DV Sony 2004 + 6 cassettes vierges — effet VHS',
-    sellerNote: 'Caméscope MiniDV avec zoom optique ok, chargeur et 6 cassettes vierges. Batterie limitée à ~20 min, câble FireWire non fourni.',
-    clues: { easy: 'Entre 110 € et 220 €', medium: 'Tendance clip / TikTok + 6 cassettes', hard: 'Batterie courte (20 min)' },
-    specs: ['MiniDV', 'Rétro', 'Clip'], photos: REAL_PHOTOS.insolite,
+    sellerNote: 'Caméscope Sony Handycam MiniDV de 2004 très prisé pour le rendu rétro clip et TikTok. Zoom optique fluide, chargeur secteur inclus et 6 cassettes MiniDV neuves sous blister. La batterie d’origine tient environ 20 minutes, câble FireWire non fourni.',
+    specs: ['MiniDV 2004', '6 cassettes', 'Chargeur ok'],
+    photos: [
+      'https://images.unsplash.com/photo-1516035069371-29a1b244cc32?auto=format&fit=crop&w=1200&q=85',
+      'https://images.unsplash.com/photo-1502920917128-1aa500764cbd?auto=format&fit=crop&w=1200&q=85',
+    ],
   },
   {
     id: 'lbc-31', platform: 'marketplace', category: 'Insolite', city: 'Clermont-Ferrand (63000)', price: 115,
     title: 'Enseigne lumineuse néon « BAR » — un coin fissuré',
-    sellerNote: 'Enseigne murale 12V fournie avec transformateur, éclairage homogène malgré une fissure sur un angle. Idéal studio ou garage.',
-    clues: { easy: 'Entre 80 € et 160 €', medium: 'Transfo fourni, éclairage ok', hard: 'Un coin fissuré' },
-    specs: ['LED/Néon', 'Murale', 'Ambiance'], photos: REAL_PHOTOS.insolite,
+    sellerNote: 'Enseigne lumineuse murale inscription « BAR » alimentée en 12V avec son transformateur silencieux et chaînette de suspension. Éclaire très bien dans un studio, un garage ou un coin salon malgré une fissure sur l’angle supérieur droit du support acrylique.',
+    specs: ['12V + transfo', 'Murale', 'Angle fissuré'],
+    photos: [
+      'https://images.unsplash.com/photo-1563089145-599997674d42?auto=format&fit=crop&w=1200&q=85',
+      'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&w=1200&q=85',
+    ],
   },
   {
     id: 'lbc-32', platform: 'leboncoin', category: 'Insolite', city: 'Nancy (54000)', price: 95,
     title: 'Lot 40 figurines diverses + 2 manettes Dreamcast HS',
-    sellerNote: 'Débarras complet mêlant figurines PVC/résine et deux manettes Dreamcast non fonctionnelles sans VMU. Idéal custom ou pièces.',
-    clues: { easy: 'Sous 130 €', medium: '40 figurines + 2 pads HS', hard: 'Sans VMU, en l’état' },
-    specs: ['Lot', 'Pièces', 'Débarras'], photos: REAL_PHOTOS.insolite,
+    sellerNote: 'Débarras complet d’étagère comprenant 40 figurines diverses (manga, jeux vidéo, résine et PVC) ainsi que deux manettes Sega Dreamcast officielles non fonctionnelles sans carte mémoire VMU. Vendu en l’état pour customisation, peinture ou pièces.',
+    specs: ['40 figurines', '2 pads HS', 'Débarras'],
+    photos: [
+      'https://images.unsplash.com/photo-1550745165-9bc0b252726f?auto=format&fit=crop&w=1200&q=85',
+      'https://images.unsplash.com/photo-1608889175123-8ee362201f81?auto=format&fit=crop&w=1200&q=85',
+    ],
   },
   {
     id: 'lbc-33', platform: 'marketplace', category: 'Insolite', city: 'Cambrai (59400)', price: 210,
     title: 'Machine à barbe à papa foraine — cuve inox',
-    sellerNote: 'Appareil 230V testé avec sucre classique, chauffe rapide, cuve inox 50 cm et couvercle anti-projection. Prêt pour événements.',
-    clues: { easy: 'Entre 160 € et 280 €', medium: 'Cuve inox 50 cm testée', hard: 'Usage asso / anniversaire' },
-    specs: ['230V', 'Événement', 'Occasion'], photos: REAL_PHOTOS.insolite,
+    sellerNote: 'Machine à barbe à papa semi-pro 230V avec grande cuve inox de 50 cm et bulle transparente anti-projection. Chauffe rapidement et fonctionne avec du sucre cristal classique, testée avant mise en vente. Parfaite pour anniversaires, kermesses ou associations.',
+    specs: ['Cuve inox 50cm', '230V', 'Bulle incluse'],
+    photos: [
+      'https://images.unsplash.com/photo-1527529482837-4698179dc6ce?auto=format&fit=crop&w=1200&q=85',
+      'https://images.unsplash.com/photo-1514517521153-1be72277b32f?auto=format&fit=crop&w=1200&q=85',
+    ],
   },
   {
     id: 'lbc-34', platform: 'leboncoin', category: 'Insolite', city: 'Valenciennes (59300)', price: 120,
     title: 'Rack serveur 12U vide + tiroir coulissant',
-    sellerNote: 'Baie 12U saine avec porte vitrée fumée, roulettes bloquantes et tiroir. Quelques vis de montage manquantes.',
-    clues: { easy: 'Entre 85 € et 170 €', medium: 'Porte vitrée + roulettes', hard: 'Quelques vis manquantes' },
-    specs: ['12U', 'Métal', 'Réseau'], photos: REAL_PHOTOS.insolite,
+    sellerNote: 'Baie informatique murale ou sur roulettes format 19 pouces 12U avec porte avant vitrée fumée et tiroir métallique coulissant intégré. Structure très saine idéale pour homelab ou réseau domestique, il manque juste quelques vis cage.',
+    specs: ['12U 19 pouces', 'Porte vitrée', 'Tiroir inclus'],
+    photos: [
+      'https://images.unsplash.com/photo-1558494949-ef010cbdcc31?auto=format&fit=crop&w=1200&q=85',
+      'https://images.unsplash.com/photo-1544197150-b99a580bb7a8?auto=format&fit=crop&w=1200&q=85',
+    ],
   },
   {
     id: 'lbc-35', platform: 'marketplace', category: 'Insolite', city: 'Calais (62100)', price: 140,
     title: 'Tapis roulant pliable — afficheur rétroéclairé HS',
-    sellerNote: 'Moteur toujours opérationnel avec réglage manuel de vitesse, bande propre et vérin hydraulique ok. Écran rétroéclairé hors service.',
-    clues: { easy: 'Entre 90 € et 200 €', medium: 'Moteur ok, au RDC', hard: 'Afficheur HS' },
-    specs: ['Fitness', 'Pliable', 'À réviser'], photos: REAL_PHOTOS.insolite,
+    sellerNote: 'Tapis de course pliable sur roulettes avec bande de roulement propre et vérin hydraulique fonctionnel. Le moteur tourne sans à-coup et la vitesse se règle toujours au bouton, mais l’écran rétroéclairé n’affiche plus les chiffres. À retirer au rez-de-chaussée.',
+    specs: ['Pliable', 'Moteur ok', 'Écran HS'],
+    photos: [
+      'https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?auto=format&fit=crop&w=1200&q=85',
+      'https://images.unsplash.com/photo-1534438327276-14e5300c3a48?auto=format&fit=crop&w=1200&q=85',
+    ],
   },
 ];
 
@@ -467,7 +509,6 @@ export default function App() {
   const [favoriteIds, setFavoriteIds] = useState({});
   const [guessInput, setGuessInput] = useState('');
   const [hideNote, setHideNote] = useState(false);
-  const [clueLevel, setClueLevel] = useState(1); // 0 = caché, 1 = facile, 2 = moyen, 3 = difficile
   const [blurTrapPhoto, setBlurTrapPhoto] = useState(false);
   const [photoIdx, setPhotoIdx] = useState(0);
   const [lightboxOpen, setLightboxOpen] = useState(false);
@@ -491,7 +532,7 @@ export default function App() {
   const [selectedCategory, setSelectedCategory] = useState('Tous');
   const [newListing, setNewListing] = useState({
     platform: 'leboncoin', title: '', category: 'Auto / Moto', city: 'Arras (62000)',
-    price: '', sellerNote: '', easyClue: '', mediumClue: '', hardClue: '', photoUrl: '',
+    price: '', sellerNote: '', photoUrl: '',
   });
 
   const allListingsPool = useMemo(() => [...customListings, ...SEED_LISTINGS], [customListings]);
@@ -641,7 +682,6 @@ export default function App() {
     setLocalRevealed(false);
     setRevealStage(0);
     setLockBanner(false);
-    setClueLevel(1);
     fastTriggeredRef.current = false;
     setSecondsLeft(ROUND_SECONDS);
   }, [currentRoundIdx, roomData?.roundStartedAt]);
@@ -746,19 +786,14 @@ export default function App() {
       city: newListing.city.trim() || 'France',
       price: priceNum,
       sellerNote: newListing.sellerNote.trim() || 'Annonce ajoutée manuellement.',
-      clues: {
-        easy: newListing.easyClue.trim() || 'Fourchette large à débattre',
-        medium: newListing.mediumClue.trim() || 'État et options à vérifier',
-        hard: newListing.hardClue.trim() || 'Détail clé sur la fiche',
-      },
-      specs: ['Ajout manuel', 'Mode Absurde'],
-      photos: newListing.photoUrl.trim() ? [newListing.photoUrl.trim()] : REAL_PHOTOS.insolite,
+      specs: ['Ajout manuel', 'Occasion'],
+      photos: newListing.photoUrl.trim() ? [newListing.photoUrl.trim()] : [SEED_LISTINGS[0].photos[0]],
     };
 
     const next = [item, ...customListings];
     setCustomListings(next);
     try { localStorage.setItem('cdv_custom_listings', JSON.stringify(next)); } catch {}
-    setNewListing({ platform: 'leboncoin', title: '', category: 'Auto / Moto', city: 'Arras (62000)', price: '', sellerNote: '', easyClue: '', mediumClue: '', hardClue: '', photoUrl: '' });
+    setNewListing({ platform: 'leboncoin', title: '', category: 'Auto / Moto', city: 'Arras (62000)', price: '', sellerNote: '', photoUrl: '' });
     setStatusMsg('Annonce ajoutée au catalogue.');
   };
 
@@ -770,8 +805,7 @@ export default function App() {
     });
   }, [allListingsPool, selectedCategory, searchQuery]);
 
-  const currentPhotos = currentListing?.photos || REAL_PHOTOS.insolite;
-  const cluesObj = currentListing?.clues || {};
+  const currentPhotos = currentListing?.photos || [];
 
   return (
     <div className="lbc-app">
@@ -799,13 +833,15 @@ export default function App() {
         .lbc-thumb.active { border-color: #ec5a13; }
         .lbc-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
         .lbc-blur { filter: blur(18px); transform: scale(1.08); }
+        .lbc-badge { position: absolute; top: 14px; left: 14px; padding: 6px 12px; border-radius: 8px; color: #fff; font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; }
+        .lbc-badge-lbc { background: #ec5a13; }
+        .lbc-badge-fb { background: #1877f2; }
         .lbc-price-box { background: linear-gradient(135deg, #121216 0%, #231b16 100%); color: #fff; border-radius: 16px; padding: 18px 20px; display: flex; align-items: center; justify-content: space-between; border: 1px solid rgba(236,90,19,.45); }
         .lbc-price-val { font-size: 34px; font-weight: 900; font-family: ui-monospace, SFMono-Regular, monospace; color: #fbbf24; }
         .lbc-cta { width: 100%; padding: 14px 18px; border-radius: 12px; border: none; background: #ec5a13; color: #fff; font-weight: 800; font-size: 15px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; transition: transform .15s ease, background .15s ease; }
         .lbc-cta:hover { background: #d44d0c; transform: translateY(-1px); }
         .lbc-cta-dark { background: #141418; color: #fbbf24; }
         .lbc-cta-dark:hover { background: #22222a; }
-        .lbc-clue-box { background: #fff8f3; border: 1px solid #ffd5be; border-radius: 14px; padding: 14px 16px; }
         .lbc-chip { display: inline-flex; align-items: center; padding: 6px 10px; border-radius: 8px; background: #f4f5f7; color: #3f3f46; font-size: 12px; font-weight: 600; }
         .lbc-hud { background: #141418; color: #fff; border-radius: 16px; padding: 12px 16px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
         .lbc-overlay { position: fixed; inset: 0; z-index: 60; background: radial-gradient(circle at center, #221812 0%, #09090b 75%); color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px; }
@@ -922,9 +958,9 @@ export default function App() {
 
             <section className="lbc-card lbc-col-7 lbc-card-pad" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 20 }}>
               <div>
-                <div className="lbc-studio-pill" style={{ display: 'inline-block', marginBottom: 12 }}>Édition YouTube · Indices Facile / Moyen / Difficile</div>
+                <div className="lbc-studio-pill" style={{ display: 'inline-block', marginBottom: 12 }}>Édition YouTube · Fiches Leboncoin authentiques</div>
                 <h2 style={{ fontSize: 30, fontWeight: 900, margin: '0 0 8px', letterSpacing: '-0.02em' }}>Prêt pour le tournage</h2>
-                <p style={{ color: '#52525b', margin: 0, fontSize: 14 }}>35 annonces détaillées, photos réelles multi-angles, 3 niveaux d’indices progressifs et révélation slot-machine.</p>
+                <p style={{ color: '#52525b', margin: 0, fontSize: 14 }}>35 vraies annonces détaillées avec photos uniques par fiche, descriptions complètes de vendeur et révélation slot-machine.</p>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 12, marginTop: 18 }}>
                   <div style={{ background: '#f4f5f7', borderRadius: 14, padding: 14 }}><div style={{ fontSize: 24, fontWeight: 900, fontFamily: 'monospace' }}>{allListingsPool.length}</div><div style={{ fontSize: 12, color: '#52525b' }}>Annonces</div></div>
                   <div style={{ background: '#f4f5f7', borderRadius: 14, padding: 14 }}><div style={{ fontSize: 24, fontWeight: 900, fontFamily: 'monospace', color: '#ec5a13' }}>{MATCH_ROUNDS}</div><div style={{ fontSize: 12, color: '#52525b' }}>Cartes / match</div></div>
@@ -959,6 +995,9 @@ export default function App() {
               <section className="lbc-card lbc-col-7">
                 <div className="lbc-gallery">
                   <SafeListingImage photos={currentPhotos.slice(photoIdx)} alt={currentListing.title} className={blurTrapPhoto ? 'lbc-blur' : ''} seed={currentRoundIdx + 1} />
+                  <span className={`lbc-badge ${currentListing.platform === 'marketplace' ? 'lbc-badge-fb' : 'lbc-badge-lbc'}`}>
+                    {currentListing.platform === 'marketplace' ? 'Facebook Marketplace' : 'leboncoin'}
+                  </span>
                   <div style={{ position: 'absolute', top: 14, right: 14, display: 'flex', gap: 8 }}>
                     <button onClick={() => setBlurTrapPhoto((b) => !b)} className="lbc-btn-ghost" style={{ background: 'rgba(20,20,24,.78)', color: '#fff', borderColor: 'rgba(255,255,255,.2)' }}>
                       {blurTrapPhoto ? <Eye size={15} /> : <EyeOff size={15} />}
@@ -1010,56 +1049,18 @@ export default function App() {
 
               <section className="lbc-card lbc-col-5 lbc-card-pad" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 16 }}>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-                  <div style={{ background: '#fafafa', border: '1px solid #ececef', borderRadius: 14, padding: 14 }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
-                      <span style={{ fontSize: 11, fontWeight: 800, textTransform: 'uppercase', color: '#71717a' }}>Description vendeur</span>
+                  <div style={{ background: '#fafafa', border: '1px solid #ececef', borderRadius: 14, padding: 16 }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+                      <span style={{ fontSize: 11, fontWeight: 800, textTransform: 'uppercase', color: '#71717a' }}>Description</span>
                       <button onClick={() => setHideNote((h) => !h)} style={{ background: 'none', border: 'none', color: '#ec5a13', fontWeight: 700, fontSize: 12, cursor: 'pointer' }}>
                         {hideNote ? 'Dévoiler' : 'Masquer'}
                       </button>
                     </div>
-                    <p className={hideNote ? 'lbc-blur' : ''} style={{ margin: 0, fontSize: 14, lineHeight: 1.6 }}>{currentListing.sellerNote}</p>
-                  </div>
-
-                  <div className="lbc-clue-box">
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8, gap: 6, flexWrap: 'wrap' }}>
-                      <span style={{ fontSize: 11, fontWeight: 900, textTransform: 'uppercase', color: '#c2410c', display: 'flex', alignItems: 'center', gap: 6 }}>
-                        <Lightbulb size={14} /> Indices progressifs
-                      </span>
-                      <div style={{ display: 'flex', gap: 4 }}>
-                        {[
-                          { lvl: 0, label: 'Off' },
-                          { lvl: 1, label: 'Facile' },
-                          { lvl: 2, label: 'Moyen' },
-                          { lvl: 3, label: 'Difficile' },
-                        ].map((b) => (
-                          <button
-                            key={b.lvl}
-                            onClick={() => setClueLevel(b.lvl)}
-                            style={{
-                              padding: '3px 8px', borderRadius: 999, border: '1px solid #fdba74',
-                              background: clueLevel >= b.lvl && b.lvl > 0 ? '#ec5a13' : clueLevel === 0 && b.lvl === 0 ? '#141418' : '#fff',
-                              color: (clueLevel >= b.lvl && b.lvl > 0) || (clueLevel === 0 && b.lvl === 0) ? '#fff' : '#9a3412',
-                              fontSize: 11, fontWeight: 800, cursor: 'pointer',
-                            }}
-                          >
-                            {b.label}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                    {clueLevel === 0 ? (
-                      <div style={{ fontSize: 12, color: '#71717a' }}>Indices masqués — clique sur Facile, Moyen ou Difficile.</div>
-                    ) : (
-                      <ul style={{ margin: 0, paddingLeft: 18, fontSize: 13, color: '#27272a', display: 'flex', flexDirection: 'column', gap: 5 }}>
-                        {clueLevel >= 1 && cluesObj.easy && <li><b>Facile :</b> {cluesObj.easy}</li>}
-                        {clueLevel >= 2 && cluesObj.medium && <li><b>Moyen :</b> {cluesObj.medium}</li>}
-                        {clueLevel >= 3 && cluesObj.hard && <li><b>Difficile :</b> {cluesObj.hard}</li>}
-                      </ul>
-                    )}
+                    <p className={hideNote ? 'lbc-blur' : ''} style={{ margin: 0, fontSize: 14, lineHeight: 1.65, color: '#27272a' }}>{currentListing.sellerNote}</p>
                   </div>
 
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 14px', borderRadius: 12, background: '#f4f5f7', fontSize: 12 }}>
-                    <span style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 700 }}><Store size={15} color="#ec5a13" /> Vendeur vérifié</span>
+                    <span style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 700 }}><Store size={15} color="#ec5a13" /> Particulier · Identité vérifiée</span>
                     <span style={{ display: 'flex', alignItems: 'center', gap: 4, color: '#16a34a', fontWeight: 700 }}><ShieldCheck size={15} /> <MessageCircle size={14} /> Réponse rapide</span>
                   </div>
                 </div>
@@ -1084,7 +1085,7 @@ export default function App() {
                 ) : (
                   <div className="anim-slide" style={{ display: 'flex', flexDirection: 'column', gap: 10, paddingTop: 12, borderTop: '1px solid #ececef' }}>
                     <div className={`lbc-price-box ${revealStage >= 3 ? 'anim-slam' : ''}`}>
-                      <span style={{ fontSize: 12, fontWeight: 900, textTransform: 'uppercase', letterSpacing: '.1em' }}>Prix réel</span>
+                      <span style={{ fontSize: 12, fontWeight: 900, textTransform: 'uppercase', letterSpacing: '.1em' }}>Prix affiché</span>
                       <span className="lbc-price-val">{formatEuro(revealStage >= 3 ? currentListing.price : rollingPrice)}</span>
                     </div>
                     {playerEntries.map(([key, p]) => {
@@ -1144,13 +1145,10 @@ export default function App() {
                   {CATEGORIES.filter((c) => c !== 'Tous').map((c) => <option key={c} value={c}>{c}</option>)}
                 </select>
                 <input type="number" required placeholder="Prix réel (€)" value={newListing.price} onChange={(e) => setNewListing({ ...newListing, price: e.target.value })} style={{ padding: 10, borderRadius: 10, border: '1px solid #d4d4d8' }} />
-                <input required placeholder="Titre" value={newListing.title} onChange={(e) => setNewListing({ ...newListing, title: e.target.value })} style={{ padding: 10, borderRadius: 10, border: '1px solid #d4d4d8' }} />
+                <input required placeholder="Titre de l'annonce" value={newListing.title} onChange={(e) => setNewListing({ ...newListing, title: e.target.value })} style={{ padding: 10, borderRadius: 10, border: '1px solid #d4d4d8' }} />
                 <input placeholder="Ville" value={newListing.city} onChange={(e) => setNewListing({ ...newListing, city: e.target.value })} style={{ padding: 10, borderRadius: 10, border: '1px solid #d4d4d8' }} />
-                <input placeholder="Note vendeur détaillée" value={newListing.sellerNote} onChange={(e) => setNewListing({ ...newListing, sellerNote: e.target.value })} style={{ padding: 10, borderRadius: 10, border: '1px solid #d4d4d8' }} />
-                <input placeholder="Indice facile" value={newListing.easyClue} onChange={(e) => setNewListing({ ...newListing, easyClue: e.target.value })} style={{ padding: 10, borderRadius: 10, border: '1px solid #d4d4d8' }} />
-                <input placeholder="Indice moyen" value={newListing.mediumClue} onChange={(e) => setNewListing({ ...newListing, mediumClue: e.target.value })} style={{ padding: 10, borderRadius: 10, border: '1px solid #d4d4d8' }} />
-                <input placeholder="Indice difficile" value={newListing.hardClue} onChange={(e) => setNewListing({ ...newListing, hardClue: e.target.value })} style={{ padding: 10, borderRadius: 10, border: '1px solid #d4d4d8' }} />
                 <input placeholder="URL photo (optionnel)" value={newListing.photoUrl} onChange={(e) => setNewListing({ ...newListing, photoUrl: e.target.value })} style={{ padding: 10, borderRadius: 10, border: '1px solid #d4d4d8' }} />
+                <textarea rows={3} placeholder="Description complète (avec tous les détails et défauts)" value={newListing.sellerNote} onChange={(e) => setNewListing({ ...newListing, sellerNote: e.target.value })} style={{ gridColumn: '1 / -1', padding: 10, borderRadius: 10, border: '1px solid #d4d4d8', fontFamily: 'inherit' }} />
                 <button type="submit" className="lbc-cta"><Plus size={16} /> Enregistrer</button>
               </form>
             </section>
